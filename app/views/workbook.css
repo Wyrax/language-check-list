@@ -1,0 +1,76 @@
+/* VOICE: a tidy exercise book, friendly and patient.
+   IDEA: a language-school workbook page: ruled lines, a red margin, blue-ink ticks, a highlighter on what's next.
+   PICTURE: the page itself, each topic a ruled line with three tick boxes (Learned, Practiced, Fluent).
+   COLOUR and TYPE: white paper, ink blue #2340d0, margin red, highlighter yellow; Atkinson Hyperlegible + Caveat for handwriting.
+   LAYOUT: level index tabs, then a section per level; rows stack into title / ticks under 600px. */
+body[data-view=workbook]{
+  --bg:light-dark(#ffffff,#13161c);--ink:light-dark(#1b2433,#e7eaf0);--muted:light-dark(#5f6b7d,#98a2b3);
+  --line:light-dark(#dbe3f1,#262d3a);--soft:light-dark(#f1f4fb,#1a1f28);--card:light-dark(#ffffff,#171b22);
+  --accent:light-dark(#2340d0,#93a8ff);--on-accent:light-dark(#ffffff,#0b0d12);
+  --s1:light-dark(#c3cdf5,#33407e);--s2:light-dark(#7a8fe6,#5b72dc);--s3:light-dark(#2340d0,#93a8ff);
+  --hl:light-dark(#fff06a,#575419);--pen:light-dark(#d1303d,#ff7b84);--margin:light-dark(#f3aeb5,#5c2b33);
+  --font:'Atkinson Hyperlegible',system-ui,sans-serif;--display:'Atkinson Hyperlegible',system-ui,sans-serif;--hand:'Caveat',cursive;
+}
+.wb{--num:44px;--tick:44px;padding-bottom:40px}
+.wb-tabs{display:flex;gap:6px;overflow-x:auto;padding-top:22px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.wb-tab{flex:none;display:flex;align-items:baseline;gap:10px;min-height:46px;padding:8px 16px 6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--soft);cursor:pointer;color:var(--ink)}
+.wb-tab:hover{background:var(--card)}
+.wb-tab b{font:700 18px var(--display)}
+.wb-tab span{font:700 21px/1 var(--hand);color:var(--accent)}
+
+.wb-page{background:linear-gradient(var(--margin),var(--margin)) no-repeat;background-size:2px 100%;background-position:calc(max(4vw,16px) + var(--num) + 6px) 0}
+.wb-sec{padding-top:34px}
+.wb-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px;padding-left:calc(var(--num) + 20px);padding-bottom:8px;border-bottom:3px double var(--line)}
+.wb-head h2{margin:0;display:flex;align-items:baseline;gap:12px;font:700 clamp(22px,2.6vw,28px)/1.1 var(--display)}
+.wb-lv{color:var(--accent)}
+.wb-score{margin:0;font:700 24px/1.1 var(--hand);color:var(--accent)}
+.wb-score span{color:var(--muted)}
+.wb-cols{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) 128px;column-gap:14px;height:44px;align-items:end}
+.wb-cols span{grid-row:1;font:700 19px/1 var(--hand);color:var(--muted);white-space:nowrap;transform:rotate(-28deg);transform-origin:left bottom;justify-self:start;width:var(--tick);padding-left:12px}
+.wb-cols span:nth-child(1){grid-column:3;margin-left:0}
+.wb-cols span:nth-child(2){grid-column:3;margin-left:calc(var(--tick) + 6px)}
+.wb-cols span:nth-child(3){grid-column:3;margin-left:calc(var(--tick)*2 + 12px)}
+
+.wb-list{list-style:none;margin:0;padding:0}
+.wb-row{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) 128px;grid-template-areas:"n main ticks go";column-gap:14px;align-items:center;min-height:60px;padding:7px 0;border-bottom:1px solid var(--line)}
+.wb-n{grid-area:n;text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:4px}
+.wb-main{grid-area:main;padding-left:12px}
+.wb-t{display:block;width:100%;padding:4px 0;border:0;background:none;text-align:left;font-size:17px;line-height:1.4;cursor:pointer;color:var(--ink)}
+.wb-t:hover span{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.wb-row.next .wb-t span{background:linear-gradient(100deg,transparent .4%,var(--hl) 1.4%,var(--hl) 98.6%,transparent 99.6%) 0 88%/100% 62% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 4px;margin:0 -4px}
+.wb-row.next .wb-n::before{content:"next";display:block;font:700 17px/1 var(--hand);color:var(--pen)}
+.wb-row.open{border-bottom-color:transparent}
+.wb-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:-2px}
+.wb-pen{font:700 19px/1.2 var(--hand);color:var(--pen)}
+.wb-note{font:500 19px/1.2 var(--hand);color:var(--accent)}
+.wb-ticks{grid-area:ticks;display:flex;gap:6px}
+.wb-tick{width:var(--tick);height:var(--tick);display:grid;place-items:center;padding:0;border:1.5px solid color-mix(in srgb,var(--accent) 38%,var(--line));border-radius:7px;background:var(--card);color:var(--accent);cursor:pointer}
+.wb-tick svg{width:32px;height:32px;overflow:visible}
+.wb-tick path{stroke-dasharray:1;stroke-dashoffset:1}
+.wb-tick:hover path{stroke-dashoffset:0;opacity:.22}
+.wb-tick.on path{stroke-dashoffset:0;opacity:1}
+.wb-tick.draw path{animation:wbdraw .38s ease-out both}
+@keyframes wbdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.wb-go{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:99px;color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+.wb-go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wb-go .ic{width:15px;height:15px}
+.wb-card{position:relative;padding:6px 0 22px calc(var(--num) + 26px);border-bottom:1px solid var(--line)}
+.wb-card .tc{max-width:720px;padding:18px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--accent) 3%,var(--card));box-shadow:0 10px 30px -18px rgb(20 30 80/.35)}
+.wb-close{margin-top:8px}
+.wb-none{padding:40px 0 0 calc(var(--num) + 20px);color:var(--muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+@media (max-width:600px){
+  .wb{--num:30px}
+  .wb-page{background-position:calc(16px + var(--num) + 4px) 0}
+  .wb-head{padding-left:calc(var(--num) + 14px)}
+  .wb-cols{display:flex;gap:6px;height:auto;padding:8px 0 0 calc(var(--num) + 24px)}
+  .wb-cols span{transform:none;width:var(--tick);padding:0;margin:0!important;text-align:center;font-size:0}
+  .wb-cols span::before{content:attr(data-s);font:700 20px/1 var(--hand)}
+  .wb-row{grid-template-columns:var(--num) auto minmax(0,1fr);grid-template-areas:"n main main" ". ticks go";row-gap:6px;padding:10px 0}
+  .wb-main{padding-left:10px}
+  .wb-ticks{padding-left:10px}
+  .wb-go{justify-self:end}
+  .wb-card{padding-left:0}
+  .wb-card .tc{padding:14px}
+  .wb-none{padding-left:0}
+}

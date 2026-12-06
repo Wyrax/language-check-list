@@ -1,0 +1,82 @@
+/* VOICE: wayfinding: clear, confident, a little celebratory at each station.
+   IDEA: a metro network diagram. The route runs A0→C1 as one line, coloured by level, a station per topic.
+   PICTURE: the snaking route map, stations filling as stages are reached, a pulsing "You are here".
+   COLOUR and TYPE: white ground, black ink, six line colours (yellow, orange, magenta, blue, green, purple); Overpass for signage.
+   LAYOUT: map with a sticky station card beside it, every line listed below; card becomes a bottom sheet under 900px. */
+body[data-view=transit]{
+  --bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#111418,#f1f3f5);--muted:light-dark(#5d6570,#9aa3ad);
+  --line:light-dark(#e3e6ea,#252a31);--soft:light-dark(#f3f4f6,#171a1f);--card:light-dark(#ffffff,#14171b);
+  --accent:light-dark(#111418,#f1f3f5);--on-accent:light-dark(#ffffff,#0e1013);
+  --s1:light-dark(#c9ced5,#3a4049);--s2:light-dark(#7b8491,#7d8794);--s3:light-dark(#111418,#f1f3f5);
+  --l0:light-dark(#f2b705,#ffcb2f);--l1:light-dark(#ef6c2e,#ff8a50);--l2:light-dark(#d6246e,#ff4f93);
+  --l3:light-dark(#1f6fd1,#4f95ff);--l4:light-dark(#0f9d6b,#2fc58c);--l5:light-dark(#7048c6,#9a79ff);
+  --font:'Overpass',system-ui,sans-serif;--display:'Overpass',system-ui,sans-serif;
+}
+.tr .L0{--c:var(--l0);--ct:#16130a}.tr .L1{--c:var(--l1);--ct:#fff}.tr .L2{--c:var(--l2);--ct:#fff}
+.tr .L3{--c:var(--l3);--ct:#fff}.tr .L4{--c:var(--l4);--ct:#fff}.tr .L5{--c:var(--l5);--ct:#fff}
+.tr-wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"map card" "lines card";gap:18px 32px;align-items:start;padding-block:22px 44px}
+.tr-mapcol{grid-area:map}
+.tr-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:6px;font-size:13px;color:var(--muted);--c:var(--ink)}
+.tr-legend span{display:inline-flex;align-items:center;gap:6px}
+.tr-legend svg{width:20px;height:20px;overflow:visible}
+.tr-legend .lg3 .ring{fill:var(--ink)}
+.tr-map{position:relative}
+.tr-map svg{display:block;width:100%;overflow:visible}
+.tr .seg{fill:none;stroke:var(--c);stroke-width:6;stroke-linecap:round}
+.tr .xfer{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 6}
+.tr .ring{fill:var(--bg);stroke:var(--c);stroke-width:3}
+.tr .core{fill:var(--c)}
+.tr .xch{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+.tr .duedot{fill:var(--due);stroke:var(--bg);stroke-width:1.5}
+.tr .hit{fill:rgba(0,0,0,0);pointer-events:all}
+.tr .st{cursor:pointer;outline:none;transition:opacity .2s}
+.tr .st.s3 .ring{fill:var(--c)}
+.tr .st.ex .ring{stroke-dasharray:3.2 2.4}
+.tr .st.dim{opacity:.16}
+.tr .st:hover .hit,.tr .st.sel .hit{fill:color-mix(in srgb,var(--c) 22%,transparent)}
+.tr .st:focus-visible .hit{fill:none;stroke:var(--ink);stroke-width:2.5}
+.tr .badge rect{fill:var(--c)}
+.tr .badge text{fill:var(--ct);font:800 13px var(--display);text-anchor:middle}
+.tr .lvname{fill:var(--ink);font:700 14px var(--display)}
+.tr .pulse{fill:none;stroke:var(--ink);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:trpulse 1.8s ease-out infinite}
+@keyframes trpulse{from{transform:scale(1);opacity:.85}to{transform:scale(2.5);opacity:0}}
+.tr .herelab rect{fill:var(--ink)}
+.tr .herelab text{fill:var(--bg);font:700 13px var(--display);text-anchor:middle}
+.tr-tip{position:absolute;z-index:3;transform:translateY(-100%);display:grid;max-width:280px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;pointer-events:none;box-shadow:0 8px 24px -10px rgb(0 0 0/.5)}
+.tr-tip span{font-size:13px;opacity:.75}
+
+.tr-card{grid-area:card;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 18px 40px -26px rgb(0 0 0/.45)}
+.tr-cardhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tr-k{margin:0;font:700 15px var(--display);color:var(--muted)}
+.tr-x{margin-left:auto;width:44px;height:44px;margin-block:-8px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.tr-x:hover{background:var(--soft);color:var(--ink)}
+.tr-badge{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:24px;padding:0 9px;border-radius:12px;background:var(--c);color:var(--ct);font:800 13px/1 var(--display)}
+.tr-card .tc-lvl{display:none}
+.tr-card .tc-head h3{margin-top:0}
+
+.tr-lines{grid-area:lines}
+.tr-h{margin:18px 0 14px;font:800 24px/1.1 var(--display)}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px 30px}
+.tr-line h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 17px/1.2 var(--display)}
+.tr-line h3 small{margin-left:auto;font:600 13px var(--font);color:var(--muted);white-space:nowrap}
+.tr-line ol{position:relative;list-style:none;margin:0;padding:0}
+.tr-line ol::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:5px;border-radius:3px;background:var(--c)}
+.tr-line button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 8px 4px 5px;border:0;border-radius:9px;background:none;text-align:left;font-size:15px;line-height:1.3;cursor:pointer;color:var(--ink)}
+.tr-line button:hover{background:var(--soft)}
+.tr-line .dot{flex:none;width:23px;height:23px;border:3px solid var(--c);border-radius:50%;background:var(--bg)}
+.tr-line .s1 .dot{background:radial-gradient(circle,var(--c) 0 3px,var(--bg) 3.6px)}
+.tr-line .s2 .dot{background:radial-gradient(circle,var(--c) 0 5.4px,var(--bg) 6px)}
+.tr-line .s3 .dot{background:var(--c)}
+.tr-line .ex .dot{border-style:dashed}
+.tr-line em{font-style:normal;font-size:13px;color:var(--muted)}
+.tr-line .dim{opacity:.3}
+.tr-line .sel button{background:var(--soft);font-weight:700}
+.tr-due{margin-left:auto;font:700 13px var(--font);color:var(--due);white-space:nowrap}
+
+@media (min-width:900px){.tr-scrim{display:none!important}}
+@media (max-width:899px){
+  .tr-wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "card" "lines"}
+  .tr-card{position:static;max-height:none}
+  .tr-card.sheet{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;max-height:82dvh;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom));box-shadow:0 -24px 60px -20px rgb(0 0 0/.55)}
+  .tr-scrim:not([hidden]){position:fixed;inset:0;z-index:39;background:rgb(10 12 16/.45)}
+}
