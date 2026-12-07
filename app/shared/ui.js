@@ -66,7 +66,7 @@
 
   /* ---------- shell ---------- */
   const emptyHtml = L => `<div class="empty">
-    ${GP.flag(L.code, 'flag big')}
+    ${GP.flag(L.code, 'flag big', true)}
     <h2>The ${L.name} checklist is coming soon</h2>
     <p>${L.nativeName} topics will appear here, grouped from A0 to C1 like the English list. Progress in your other languages stays as it is.</p>
     <a class="btn primary" href="${esc(GP.chatUrl(GP.draftListPrompt(L)))}" target="_blank" rel="noopener">Draft ${/^[AEIOU]/.test(L.name) ? 'an' : 'a'} ${L.name} list with Claude ${icon('ext')}</a>
@@ -76,6 +76,7 @@
   function renderView(st) {
     const main = $('#view'), L = GP.lang();
     const key = L.topics.length ? S.view : 'empty';
+    const switched = mounted !== null && mounted !== key;
     if (mounted !== key) {
       if (mounted && GP.Views[mounted] && GP.Views[mounted].unmount) GP.Views[mounted].unmount();
       main.innerHTML = '';
@@ -84,6 +85,16 @@
     }
     if (key === 'empty') main.innerHTML = emptyHtml(L);
     else GP.Views[key].render(st);
+    if (switched) keepPlace(main);
+  }
+
+  // After switching designs: if the person had scrolled into the old design, start the new one
+  // right under the sticky tab bar instead of landing at a random spot of a page with another height.
+  function keepPlace(main) {
+    const rail = $('.rail');
+    const stickyH = rail && getComputedStyle(rail).position === 'sticky' ? rail.offsetHeight : 0;
+    const top = Math.max(0, main.getBoundingClientRect().top + scrollY - stickyH);
+    if (scrollY > top) scrollTo(0, top);
   }
 
   function renderShell() {
@@ -93,7 +104,7 @@
     document.title = `Grammar Path — ${L.name}`;
 
     $('#langs').innerHTML = GP.LANGS.map(l => `<button class="lang${l.code === S.lang ? ' on' : ''}" data-act="lang" data-code="${l.code}" data-fk="lang-${l.code}" aria-pressed="${l.code === S.lang}" title="${l.name}">
-      ${GP.flag(l.code)}<span>${l.nativeName}</span>${l.topics.length ? '' : '<small>soon</small>'}</button>`).join('');
+      ${GP.flag(l.code)}<span>${l.nativeName}</span></button>`).join('');
 
     $('#tabs').innerHTML = GP.VIEWS.map(v => `<button role="tab" class="tab${v.id === S.view ? ' on' : ''}" data-act="view" data-v="${v.id}" data-fk="tab-${v.id}" aria-selected="${v.id === S.view}">${icon(v.id)}<span>${v.label}</span></button>`).join('');
 
