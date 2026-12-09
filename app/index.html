@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grammar Path</title>
+<meta name="claude:search" content="A grammar checklist and progress tracker for English from A0 to C1, with Croatian and Albanian lists to come. Each topic moves through Learned, Practiced and Fluent, with spaced reviews, notes and quick quizzes. Lessons run as a chat with Claude inside the page or open in a new Claude chat. Three looks: a ruled workbook, a transit map and a periodic-table tile grid.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@500;700&family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Overpass:wght@400;600;700;800&display=swap">
@@ -119,11 +120,11 @@ body.is-empty .today,body.is-empty .filters,body.is-empty .overall{display:none}
 .tc-modes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .tc-mode{display:flex;border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
 .tc-mode.primary{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--card))}
-.tc-mode a{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:9px 12px;color:var(--ink);text-decoration:none}
-.tc-mode a b{font-size:15px}
-.tc-mode a b em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent);margin-left:6px}
-.tc-mode a span{grid-column:1;font-size:13px;color:var(--muted)}
-.tc-mode a:hover b{text-decoration:underline}
+.tc-go{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:9px 12px;border:0;background:none;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
+.tc-go b{font-size:15px}
+.tc-go b em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent);margin-left:6px}
+.tc-go span{grid-column:1;font-size:13px;color:var(--muted)}
+.tc-go:hover b{text-decoration:underline}
 .tc-ext{grid-column:2;grid-row:1/3;align-self:center;color:var(--muted)}
 .tc-copy{flex:none;width:46px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .tc-copy:hover{color:var(--ink);background:var(--soft)}
@@ -175,6 +176,46 @@ dialog h3{margin:0;font-size:16px}
 .qz-score b{font:700 22px var(--display);margin-right:6px}
 .qz-err{margin:8px 0 0;padding:12px;border-radius:10px;background:var(--soft)}
 .dlg-foot .muted{margin-right:auto;font-size:14px}
+
+/* lesson chat */
+dialog.lesson{width:min(780px,calc(100vw - 24px));height:min(880px,calc(100dvh - 32px));padding:0;overflow:hidden}
+dialog.lesson[open]{display:flex;flex-direction:column}
+.ls-head{flex:none;padding:18px 64px 14px 24px;border-bottom:1px solid var(--line)}
+.ls-head h2{margin:6px 0 0;font-size:22px;text-wrap:balance}
+.ls-sub{margin:0;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.ls-log{flex:1 1 auto;min-height:0;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 20px;display:flex;flex-direction:column;gap:14px}
+.ls-intro{margin:0;font-size:14px;color:var(--muted)}
+.ls-msg{max-width:100%;overflow-wrap:break-word}
+.ls-msg.me{align-self:flex-end;max-width:85%;padding:9px 14px;border-radius:16px 16px 4px 16px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap}
+.ls-msg.ai>:first-child{margin-top:0}.ls-msg.ai>:last-child{margin-bottom:0}
+.ls-msg p,.ls-msg ul,.ls-msg ol,.ls-msg blockquote,.ls-msg pre{margin:8px 0}
+.ls-msg ul,.ls-msg ol{padding-left:24px}
+.ls-msg li+li{margin-top:3px}
+.ls-msg h4{margin:16px 0 6px;font-size:16px}
+.ls-msg hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ls-msg blockquote{padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+.ls-msg code{font:14px/1.4 ui-monospace,Consolas,monospace;padding:1px 5px;border-radius:5px;background:var(--soft)}
+.ls-msg pre{overflow-x:auto;padding:10px 12px;border-radius:8px;background:var(--soft)}
+.ls-msg pre code{padding:0;background:none}
+.ls-tbl{overflow-x:auto;margin:10px 0}
+.ls-tbl table{border-collapse:collapse;font-size:15px}
+.ls-tbl th,.ls-tbl td{padding:6px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
+.ls-tbl th{background:var(--soft);font-weight:600}
+.ls-wait{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.ls-cut{font-size:13px;color:var(--muted);font-style:italic}
+.ls-err{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 24px 8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--due) 12%,var(--card));font-size:15px}
+.ls-form{flex:none;display:flex;align-items:flex-end;gap:8px;padding:12px 24px 10px;border-top:1px solid var(--line)}
+.ls-form textarea{flex:1;min-height:46px;max-height:160px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font-size:16px;line-height:1.4;resize:none}
+.ls-form .btn{min-height:46px}
+.ls-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 24px 14px}
+.ls-gap{flex:1}
+.ls-done{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ok)}
+.ls-done .ic,.ls-foot .btn .ic{width:16px;height:16px}
+@media (max-width:600px){
+  dialog.lesson{width:calc(100vw - 12px);max-width:none;height:calc(100dvh - 12px);max-height:none;border-radius:12px}
+  .ls-head{padding:14px 60px 12px 16px}.ls-head h2{font-size:19px}
+  .ls-log{padding:14px 16px 16px}.ls-form{padding:10px 16px 8px}.ls-foot{padding:0 16px 12px}.ls-err{margin:0 16px 8px}
+}
 
 #toast{position:fixed;left:50%;bottom:24px;z-index:60;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .2s}
 #toast.show{opacity:1;transform:translate(-50%,0)}

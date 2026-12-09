@@ -27,8 +27,7 @@
           ${meta ? `<div class="wb-meta">${meta}</div>` : ''}
         </div>
         <div class="wb-ticks" role="group" aria-label="Stage">${ticks}</div>
-        <a class="wb-go" href="${esc(GP.lessonUrl(t.id, mode))}" target="_blank" rel="noopener" data-fk="go-${t.id}"
-           title="${GP.MODES[mode].hint}">${GP.MODES[mode].label}${GP.ui.icon('ext')}</a>
+        ${GP.ui.lesson(t.id, mode, { cls: 'wb-go', fk: `go-${t.id}`, title: GP.MODES[mode].hint }, `${GP.MODES[mode].label}${GP.ui.lessonIcon()}`)}
       </li>${open ? `<li class="wb-card">${GP.ui.card(t.id)}<button class="btn sm ghost wb-close" data-act="close-sel">Close</button></li>` : ''}`;
   }
 

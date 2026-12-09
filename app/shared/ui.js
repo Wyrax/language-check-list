@@ -16,9 +16,22 @@
     workbook: '<path d="M5 6h3M5 12h3M5 18h3M11 6h8M11 12h8M11 18h8"/>',
     transit: '<path d="M3 12h18"/><circle cx="6" cy="12" r="2.4" fill="var(--bg)"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><circle cx="18" cy="12" r="2.4" fill="var(--bg)"/>',
     tiles: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+    chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   };
   const icon = ui.icon = (n, cls = 'ic') =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+  // Lesson buttons run the lesson in the page when Claude is available here, otherwise they open a Claude chat.
+  ui.lessonIcon = (cls = 'ic') => icon(S.sampleOk ? 'chat' : 'ext', cls);
+  // A lesson control. With Claude available here it is a plain button that teaches in the page: Claude's apps
+  // catch every link click with an "Open this site?" prompt, even one the page cancels, so it must not be a link.
+  // Without Claude it is a link that opens a new Claude chat with the lesson prompt typed in.
+  ui.lesson = (id, mode, { cls = '', fk = '', title = '' }, inner) => {
+    const attrs = `${cls ? ` class="${cls}"` : ''}${fk ? ` data-fk="${fk}"` : ''}${title ? ` title="${esc(title)}"` : ''}`;
+    return S.sampleOk
+      ? `<button type="button"${attrs} data-act="lesson" data-id="${id}" data-mode="${mode}">${inner}</button>`
+      : `<a${attrs} href="${esc(GP.lessonUrl(id, mode))}" target="_blank" rel="noopener">${inner}</a>`;
+  };
 
   // Short display name: "Possessive adjectives: my, your…" -> "Possessive adjectives"
   GP.short = t => {
@@ -42,12 +55,12 @@
       review = `<div class="tc-review due"><p><b>Review due</b> · ${late}</p><div class="tc-rbtns">
         <button class="btn sm primary" data-act="review" data-ok="1" data-id="${id}" data-fk="rv1-${id}">Still solid</button>
         <button class="btn sm" data-act="review" data-ok="0" data-id="${id}" data-fk="rv0-${id}">Needs work</button>
-        <a class="btn sm ghost" href="${esc(GP.lessonUrl(id, 'review'))}" target="_blank" rel="noopener">Refresher ${icon('ext')}</a></div></div>`;
+        ${ui.lesson(id, 'review', { cls: 'btn sm ghost', fk: `rf-${id}` }, `Refresher ${ui.lessonIcon()}`)}</div></div>`;
     } else if (d) {
       review = `<p class="tc-review">Next review in ${d.inDays} day${d.inDays === 1 ? '' : 's'}</p>`;
     }
     const modes = Object.entries(GP.MODES).map(([m, info]) => `<li class="tc-mode${m === primary ? ' primary' : ''}">
-      <a href="${esc(GP.lessonUrl(id, m))}" target="_blank" rel="noopener" data-fk="ln-${id}-${m}"><b>${info.label}${m === primary ? ' <em>suggested</em>' : ''}</b><span>${info.hint}</span>${icon('ext', 'ic tc-ext')}</a>
+      ${ui.lesson(id, m, { cls: 'tc-go', fk: `ln-${id}-${m}` }, `<b>${info.label}${m === primary ? ' <em>suggested</em>' : ''}</b><span>${info.hint}</span>${ui.lessonIcon('ic tc-ext')}`)}
       <button class="tc-copy" data-act="copy" data-id="${id}" data-mode="${m}" data-fk="cp-${id}-${m}" title="Copy prompt" aria-label="Copy the ${info.label} prompt">${icon('copy')}</button></li>`).join('');
     const quiz = S.sampleOk
       ? `<button class="btn tc-quiz" data-act="quiz" data-id="${id}" data-fk="qz-${id}">Quick quiz · 5 questions in this page</button>` : '';
@@ -110,7 +123,7 @@
 
     $('#tagline').textContent = empty
       ? `${L.name} grammar from A0 to C1. The topic list is on its way.`
-      : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. Lessons open in Claude.`;
+      : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. ${S.sampleOk ? 'Claude teaches each lesson right here.' : 'Lessons open in Claude.'}`;
 
     if (st) {
       const pct = Math.round(st.score * 100);
@@ -124,7 +137,7 @@
         <div class="td-next">${n
           ? `<span class="td-k">Next up</span>
              <button class="td-topic" data-act="open" data-id="${n.id}" data-reveal="1" data-fk="td-${n.id}"><span class="td-lvl">${n.lvl}</span>${esc(GP.short(n.t))}</button>
-             <a class="btn primary sm" href="${esc(GP.lessonUrl(n.id))}" target="_blank" rel="noopener">${GP.MODES[GP.modeFor(n.id)].label} with Claude ${icon('ext')}</a>`
+             ${ui.lesson(n.id, GP.modeFor(n.id), { cls: 'btn primary sm', fk: `tl-${n.id}` }, `${GP.MODES[GP.modeFor(n.id)].label} with Claude ${ui.lessonIcon()}`)}`
           : `<span class="td-k">Every topic is fluent. Keep up the reviews.</span>`}</div>
         <div class="td-due"><span class="td-k">${due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due` : 'No reviews due'}</span>
           ${due.slice(0, 6).map(d => `<button class="chip due" data-act="open" data-id="${d.t.id}" data-reveal="1" data-fk="dc-${d.t.id}">${esc(GP.short(d.t.t))}</button>`).join('')}
@@ -186,6 +199,7 @@
   const dlg = $('#dlg');
   let quiz = null;
   const openDlg = (html, cls = '') => {
+    if (cls !== 'lesson') leaveLesson();
     dlg.className = cls;
     dlg.innerHTML = `<button class="dlg-x" data-act="close-dlg" aria-label="Close">${icon('x')}</button>${html}`;
     if (!dlg.open) { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } }
@@ -193,10 +207,17 @@
   const closeDlg = () => {
     if (quiz && quiz.ctl) quiz.ctl.abort();
     quiz = null;
+    leaveLesson();
     if (dlg.open) { try { dlg.close(); } catch { dlg.removeAttribute('open'); } }
   };
-  dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
-  dlg.addEventListener('close', () => { if (quiz && quiz.ctl) quiz.ctl.abort(); quiz = null; });
+  dlg.addEventListener('click', e => { if (e.target === dlg && !dlg.classList.contains('lesson')) closeDlg(); });
+  // The close event arrives a moment after the dialog shuts; if it was opened again meanwhile, leave the new content alone.
+  dlg.addEventListener('close', () => {
+    if (dlg.open) return;
+    if (quiz && quiz.ctl) quiz.ctl.abort();
+    quiz = null;
+    leaveLesson();
+  });
 
   async function copyText(text, label) {
     try {
@@ -321,6 +342,221 @@
     }
   }
 
+  /* ---------- lesson chat (in-page, via the sample capability) ----------
+     Runs the same prompt the chat links carry as a conversation inside the page. The page keeps
+     the turns and sends them all each time: Claude remembers nothing between calls. Lessons last
+     while the page is open, so closing the dialog and pressing Learn again picks up where it was. */
+  const LS_FORMAT = '\n\n(We are chatting inside a small study app. Reply in Markdown: short paragraphs, **bold**, ' +
+    'lists and simple tables; no HTML. Whenever you ask me something, stop and wait for my reply.)';
+  const LS_TARGET = { learn: 1, practice: 2, fluency: 3 };
+  const LS_ERR = {
+    rate_limited: 'Too many requests just now. Wait a minute, then try again.',
+    session_expired: 'Please sign in to Claude again, then try again.',
+    refused: 'Claude declined to answer that. Try putting it another way.',
+    empty_completion: 'Claude sent an empty reply. Try again, or put it another way.',
+    prompt_too_large: 'This lesson has grown too long. Start over to continue.',
+    upstream_error: 'The connection dropped before Claude finished. Try again.',
+  };
+  const lessons = new Map();
+  let lesson = null;
+
+  function leaveLesson() {
+    if (lesson && lesson.ctl) lesson.ctl.abort();
+    lesson = null;
+  }
+
+  function openLesson(id, mode) {
+    const t = GP.topic(id), m = GP.MODES[mode];
+    if (!t || !m || !GP.sample) return;
+    const key = `${S.lang}:${id}:${mode}`;
+    let L = lessons.get(key);
+    if (!L) lessons.set(key, L = { id, mode, turns: [], cut: new Set(), live: '', busy: false, ctl: null, err: null, gen: 0, askRestart: false });
+    if (quiz && quiz.ctl) quiz.ctl.abort();
+    quiz = null;
+    if (lesson && lesson !== L) leaveLesson();
+    openDlg(`<header class="ls-head"><p class="ls-sub"><span class="tc-lvl">${t.lvl}</span>${m.label} · Claude teaches it here</p>
+        <h2>${esc(t.t)}</h2></header>
+      <div class="ls-log" id="lsLog" role="log" aria-live="polite"></div>
+      <div class="ls-err" id="lsErr" hidden></div>
+      <form class="ls-form" id="lsForm"><textarea id="lsIn" rows="1" placeholder="Type your answer…" aria-label="Your reply"></textarea><span id="lsBtn"></span></form>
+      <div class="ls-foot" id="lsFoot"></div>`, 'lesson');
+    lesson = L;
+    paintLesson();
+    $('#lsIn').focus();
+    const last = L.turns[L.turns.length - 1];
+    if (!last || last.role === 'user') sendLesson();
+  }
+
+  async function sendLesson(text) {
+    const L = lesson;
+    if (!L || L.busy || !GP.sample) return;
+    if (!L.turns.length) L.turns.push({ role: 'user', content: GP.promptFor(L.id, L.mode) + LS_FORMAT });
+    if (text) L.turns.push({ role: 'user', content: text });
+    if (L.turns[L.turns.length - 1].role !== 'user') return;
+    // The opening lesson gets the standard model; answers to the learner get the quick one, so replies come fast.
+    const opening = !L.turns.some(t => t.role === 'assistant');
+    const gen = L.gen;
+    L.busy = true; L.err = null; L.live = ''; L.ctl = new AbortController();
+    paintLesson();
+    const input = L.turns.length > 41 ? [L.turns[0], ...L.turns.slice(-40)] : L.turns.slice();
+    let r = null, err = null;
+    try {
+      r = await GP.sample(input, {
+        cache: false, signal: L.ctl.signal, modelTier: opening ? 'default' : 'quick',
+        onText: ({ text: so }) => { if (L.gen === gen) { L.live = so; if (lesson === L) paintLive(); } },
+      });
+    } catch (e) { err = e || {}; }
+    if (L.gen !== gen) return; // started over meanwhile
+    L.busy = false; L.ctl = null; L.live = '';
+    if (r) {
+      L.turns.push({ role: 'assistant', content: r.text });
+      if (r.truncated) L.cut.add(L.turns.length - 1);
+    } else {
+      const code = err.code;
+      if (err.text && code !== 'refused') { L.turns.push({ role: 'assistant', content: err.text }); L.cut.add(L.turns.length - 1); }
+      if (code !== 'cancelled') {
+        let msg = HIDE.includes(code) ? 'Claude can’t run inside this page here. Open the lesson in a Claude chat instead.'
+          : LS_ERR[code] || LS_ERR.upstream_error;
+        if (code === 'rate_limited' && err.reason === 'usage_limit') msg = 'You’ve reached your Claude usage limit for now.';
+        L.err = { code, msg };
+        if (HIDE.includes(code)) { S.sampleOk = false; GP.emit(); }
+      }
+    }
+    if (lesson === L) paintLesson(true);
+  }
+
+  function paintLesson(keepScroll) {
+    const L = lesson, log = $('#lsLog');
+    if (!L || !log) return;
+    const top = log.scrollTop;
+    const opening = !L.turns.some(t => t.role === 'assistant');
+    const wait = opening
+      ? 'Claude is preparing the lesson… If Claude asks, allow this page to use it.'
+      : 'Claude is thinking…';
+    log.innerHTML = `<p class="ls-intro">Claude teaches this topic step by step. Answer in the box below: Enter sends, Shift+Enter starts a new line.</p>` +
+      L.turns.map((t, i) => !i ? '' : t.role === 'user'
+        ? `<div class="ls-msg me">${esc(t.content)}</div>`
+        : `<div class="ls-msg ai">${md(t.content)}${L.cut.has(i) ? '<p class="ls-cut">Reply cut short.</p>' : ''}</div>`).join('') +
+      (L.busy ? `<div class="ls-msg ai" id="lsLive" aria-busy="true">${L.live ? md(L.live) : `<p class="ls-wait"><span class="spin"></span>${wait}</p>`}</div>` : '');
+    log.scrollTop = keepScroll ? top : log.scrollHeight;
+    const last = L.turns[L.turns.length - 1], er = $('#lsErr');
+    er.hidden = !L.err;
+    er.innerHTML = L.err ? `<span>${esc(L.err.msg)}</span>${last && last.role === 'user' && !HIDE.includes(L.err.code)
+      ? '<button class="btn sm" data-act="ls-retry">Try again</button>' : ''}` : '';
+    $('#lsBtn').innerHTML = L.busy
+      ? `<button class="btn" type="button" data-act="ls-stop">Stop</button>`
+      : `<button class="btn primary" type="submit">Send</button>`;
+    paintFoot();
+  }
+
+  // While a reply streams, follow it down until its first line reaches the top, then leave the scroll to the reader.
+  function paintLive() {
+    const el = $('#lsLive'), log = $('#lsLog');
+    if (!el || !log) return;
+    const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    el.innerHTML = md(lesson.live);
+    if (follow) log.scrollTop = Math.min(log.scrollHeight - log.clientHeight, el.offsetTop - 12);
+  }
+
+  function paintFoot() {
+    const L = lesson, foot = $('#lsFoot');
+    if (!L || !foot) return;
+    const it = GP.item(L.id), s = it.s | 0, target = LS_TARGET[L.mode], d = GP.due(it);
+    let mark = '';
+    if (L.mode === 'review') {
+      if (d && d.due) mark = `<button class="btn sm" data-act="review" data-ok="1" data-id="${L.id}">Still solid</button>
+        <button class="btn sm" data-act="review" data-ok="0" data-id="${L.id}">Needs work</button>`;
+    } else if (s < target) {
+      mark = `<button class="btn sm" data-act="ls-mark">${icon('check')} Mark as ${GP.STAGES[target]}</button>`;
+    } else {
+      mark = `<span class="ls-done">${icon('check')} ${GP.STAGES[s]}</span>`;
+    }
+    foot.innerHTML = `${mark}<span class="ls-gap"></span>
+      <button class="btn sm ghost" data-act="ls-restart">${L.askRestart ? 'Click again to start over' : 'Start over'}</button>
+      <a class="btn sm ghost" href="${esc(GP.lessonUrl(L.id, L.mode))}" target="_blank" rel="noopener">Open in Claude chat ${icon('ext')}</a>`;
+  }
+  GP.on(() => { if (lesson && dlg.open) paintFoot(); });
+
+  const fitInput = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 160) + 'px'; };
+  dlg.addEventListener('submit', e => {
+    if (e.target.id !== 'lsForm') return;
+    e.preventDefault();
+    const ta = $('#lsIn'), v = ta.value.trim();
+    if (!v || !lesson || lesson.busy) return;
+    ta.value = '';
+    fitInput(ta);
+    sendLesson(v);
+  });
+  dlg.addEventListener('keydown', e => {
+    if (e.target.id === 'lsIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      $('#lsForm').requestSubmit();
+    }
+  });
+  dlg.addEventListener('input', e => { if (e.target.id === 'lsIn') fitInput(e.target); });
+
+  /* Minimal Markdown for Claude's replies. The text is escaped first, so nothing in a reply becomes markup;
+     only the patterns below turn into tags. Underscores stay literal: exercises use "___" for gaps. */
+  function mdInline(s) {
+    const code = [];
+    s = s.replace(/`([^`\n]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`)
+      .replace(/\*\*(?=\S)([^\n]+?)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)\*(?![*\w])/g, '$1<i>$2</i>')
+      .replace(/~~(?=\S)([^~\n]+?)~~/g, '<del>$1</del>');
+    return s.replace(/\u0000(\d+)\u0000/g, (_, k) => `<code>${code[k]}</code>`);
+  }
+  function md(src) {
+    const lines = esc(String(src).replace(/\r/g, '')).split('\n');
+    const FENCE = /^\s*```/, TABLE = /^\s*\|.*\|\s*$/, HEAD = /^\s*#{1,6}\s+/, RULE = /^\s*([-*_])(\s*\1){2,}\s*$/,
+      QUOTE = /^\s*&gt;\s?/, UL = /^\s*[-*•]\s+/, OL = /^\s*\d+[.)]\s+/;
+    const block = l => FENCE.test(l) || TABLE.test(l) || HEAD.test(l) || RULE.test(l) || QUOTE.test(l) || UL.test(l) || OL.test(l);
+    const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => mdInline(c.trim()));
+    let out = '', i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (!l.trim()) { i++; continue; }
+      if (FENCE.test(l)) {
+        const buf = [];
+        for (i++; i < lines.length && !FENCE.test(lines[i]); i++) buf.push(lines[i]);
+        i++;
+        out += `<pre><code>${buf.join('\n')}</code></pre>`;
+      } else if (TABLE.test(l)) {
+        const rows = [];
+        while (i < lines.length && TABLE.test(lines[i])) rows.push(lines[i++]);
+        const sep = rows.length > 1 && /^[\s|:-]+$/.test(rows[1]);
+        const head = sep ? `<thead><tr>${cells(rows[0]).map(c => `<th>${c}</th>`).join('')}</tr></thead>` : '';
+        const body = (sep ? rows.slice(2) : rows).map(r => `<tr>${cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+        out += `<div class="ls-tbl"><table>${head}<tbody>${body}</tbody></table></div>`;
+      } else if (HEAD.test(l)) {
+        out += `<h4>${mdInline(l.replace(HEAD, '').replace(/\s+#+\s*$/, ''))}</h4>`;
+        i++;
+      } else if (RULE.test(l)) {
+        out += '<hr>';
+        i++;
+      } else if (QUOTE.test(l)) {
+        const buf = [];
+        while (i < lines.length && QUOTE.test(lines[i])) buf.push(mdInline(lines[i++].replace(QUOTE, '')));
+        out += `<blockquote>${buf.join('<br>')}</blockquote>`;
+      } else if (UL.test(l) || OL.test(l)) {
+        const re = UL.test(l) ? UL : OL, tag = re === UL ? 'ul' : 'ol', start = tag === 'ol' ? parseInt(l, 10) : 1;
+        const items = [];
+        while (i < lines.length) {
+          const x = lines[i];
+          if (re.test(x)) items.push(mdInline(x.replace(re, '')));
+          else if (items.length && /^\s{2,}\S/.test(x) && !TABLE.test(x)) items[items.length - 1] += '<br>' + mdInline(x.trim());
+          else break;
+          i++;
+        }
+        out += `<${tag}${start > 1 ? ` start="${start}"` : ''}>${items.map(x => `<li>${x}</li>`).join('')}</${tag}>`;
+      } else {
+        const buf = [mdInline(lines[i++])];
+        while (i < lines.length && lines[i].trim() && !block(lines[i])) buf.push(mdInline(lines[i++]));
+        out += `<p>${buf.join('<br>')}</p>`;
+      }
+    }
+    return out;
+  }
+
   dlg.addEventListener('change', e => {
     const r = e.target.closest('[data-qz]');
     if (r && quiz && !quiz.checked) {
@@ -352,6 +588,30 @@
       case 'close-sel': GP.select(null); break;
       case 'copy': copyText(GP.promptFor(id, d.mode), 'Prompt copied. Paste it into a new Claude chat.'); break;
       case 'copy-text': { const src = document.getElementById(d.src); if (src) copyText(src.value, 'Copied'); break; }
+      case 'lesson':
+        // Only rendered as a button when Claude is available here. If it went away since, offer the prompt to copy.
+        if (S.sampleOk && GP.sample) openLesson(id, d.mode);
+        else openChatFallback(GP.lessonUrl(id, d.mode));
+        break;
+      case 'ls-stop': if (lesson && lesson.ctl) lesson.ctl.abort(); break;
+      case 'ls-retry': sendLesson(); break;
+      case 'ls-mark': if (lesson) {
+        const k = LS_TARGET[lesson.mode];
+        GP.setStage(lesson.id, k);
+        toast(`Marked as ${GP.STAGES[k]}`);
+      } break;
+      case 'ls-restart': if (lesson) {
+        const L = lesson;
+        if (!L.askRestart) {
+          L.askRestart = true;
+          paintFoot();
+          setTimeout(() => { L.askRestart = false; if (lesson === L) paintFoot(); }, 4000);
+          break;
+        }
+        if (L.ctl) L.ctl.abort();
+        Object.assign(L, { turns: [], cut: new Set(), live: '', busy: false, ctl: null, err: null, gen: L.gen + 1, askRestart: false });
+        sendLesson();
+      } break;
       case 'quiz': startQuiz(id); break;
       case 'qz-check': if (quiz) { quiz.checked = true; renderQuiz(); } break;
       case 'qz-promote': if (quiz) {
@@ -405,4 +665,34 @@
       GP.select(null);
     }
   });
+
+  /* ---------- links into a new Claude chat ----------
+     A lesson link opens claude.ai/new with the prompt typed in (in a browser: a new tab).
+     Some Claude apps swallow links from inside an artifact, so the click seems to do nothing.
+     If the page still has focus a moment later, nothing opened: offer the prompt to copy instead. */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="https://claude.ai/new"]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    let left = false;
+    const away = () => { left = true; };
+    addEventListener('blur', away);
+    document.addEventListener('visibilitychange', away);
+    setTimeout(() => {
+      removeEventListener('blur', away);
+      document.removeEventListener('visibilitychange', away);
+      if (left || document.hidden || !document.hasFocus()) return;
+      openChatFallback(a.href);
+    }, 1200);
+  });
+
+  function openChatFallback(href) {
+    const prompt = new URL(href).searchParams.get('q') || '';
+    openDlg(`<h2>Paste this into a new Claude chat</h2>
+      <p class="muted">This Claude app didn’t open a new chat from inside the page. Copy the prompt, start a new chat and paste it (Ctrl+V or ⌘V).</p>
+      <textarea id="chatTxt" class="copybox" rows="10" readonly>${esc(prompt)}</textarea>
+      <div class="dlg-foot">
+        <button class="btn primary" data-act="copy-text" data-src="chatTxt">${icon('copy')} Copy prompt</button>
+        <a class="btn" href="${esc(href)}" target="_blank" rel="noopener">Try opening again ${icon('ext')}</a>
+      </div>`, 'chat');
+  }
 }
