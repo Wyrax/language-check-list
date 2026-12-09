@@ -3,6 +3,10 @@
 {
   const GP = window.GP;
 
+  // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
+  GP.VERSION = '0.9.0';
+  GP.RELEASED = '2026-12-09';
+
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
   GP.MODES = {
     learn:    { label: 'Learn',         hint: 'Explanation, form table, examples, 3 check questions' },

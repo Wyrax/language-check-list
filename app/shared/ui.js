@@ -77,6 +77,13 @@
     </div>`;
   };
 
+  /* ---------- app version (GP.VERSION in core.js) ---------- */
+  {
+    const v = `v${GP.VERSION}`, [y, m, d] = GP.RELEASED.split('-').map(Number);
+    $('#hVer').textContent = ' ' + v;
+    $('#fVer').textContent = `Grammar Path ${v} · ${new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  }
+
   /* ---------- shell ---------- */
   const emptyHtml = L => `<div class="empty">
     ${GP.flag(L.code, 'flag big', true)}
@@ -124,6 +131,9 @@
     $('#tagline').textContent = empty
       ? `${L.name} grammar from A0 to C1. The topic list is on its way.`
       : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. ${S.sampleOk ? 'Claude teaches each lesson right here.' : 'Lessons open in Claude.'}`;
+    $('#lessonNote').textContent = S.sampleOk
+      ? 'Lesson buttons start a lesson with Claude right in this page. The copy button next to each one copies the lesson prompt for a Claude chat.'
+      : 'Lesson buttons open a new Claude chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.';
 
     if (st) {
       const pct = Math.round(st.score * 100);

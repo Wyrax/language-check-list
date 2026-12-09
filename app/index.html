@@ -47,6 +47,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mark{width:42px;height:42px;flex:none;color:var(--accent)}
 .brand h1{margin:0;font:700 clamp(26px,3vw,34px)/1.05 var(--ui);letter-spacing:-.01em}
 .brand p{margin:3px 0 0;color:var(--muted);font-size:15px;max-width:62ch}
+.h-ver{margin-left:4px;font:500 13px/1 var(--ui);letter-spacing:0;color:var(--muted);vertical-align:.45em;white-space:nowrap}
 .langs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}
 .lang{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 13px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;cursor:pointer;color:var(--muted)}
 .lang.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12),0 0 0 1px var(--line)}
@@ -90,6 +91,7 @@ span.chip{min-height:24px;font-size:13px;cursor:default;color:var(--muted)}
 .tog input,.chk input{width:19px;height:19px;accent-color:var(--accent)}
 main{min-height:calc(100vh - 60px)}
 footer .in{display:grid;gap:4px;padding-block:28px 44px;color:var(--muted);font-size:14px}
+.f-ver{margin-top:8px;font-size:13px}
 #saved[data-mode=account]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:8px}
 body.is-empty .today,body.is-empty .filters,body.is-empty .overall{display:none}
 
@@ -245,7 +247,7 @@ dialog.lesson[open]{display:flex;flex-direction:column}
   <div class="in">
     <div class="brand">
       <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30V18a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="8" cy="30" r="5" fill="currentColor"/><circle cx="20" cy="10" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="28" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="3"/></svg>
-      <div><h1>Grammar Path</h1><p id="tagline">Grammar from A0 to C1: learn each topic, practise it, then use it fluently.</p></div>
+      <div><h1>Grammar Path<small class="h-ver" id="hVer"></small></h1><p id="tagline">Grammar from A0 to C1: learn each topic, practise it, then use it fluently.</p></div>
     </div>
     <nav class="langs" id="langs" aria-label="Language"></nav>
     <div class="tools">
@@ -286,8 +288,9 @@ dialog.lesson[open]{display:flex;flex-direction:column}
 <footer>
   <div class="in">
     <p id="saved" data-mode="loading">Loading your progress…</p>
-    <p>Lesson buttons open a new Claude chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.</p>
+    <p id="lessonNote">Lesson buttons open a new Claude chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.</p>
     <p>Grammar alone won’t get you to C1: pair this checklist with regular reading, listening, speaking practice and vocabulary building.</p>
+    <p class="f-ver" id="fVer"></p>
   </div>
 </footer>
 
