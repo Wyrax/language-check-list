@@ -44,6 +44,38 @@ body[data-view=transit]{
 .tr .herelab text{fill:var(--bg);font:700 13px var(--display);text-anchor:middle}
 .tr-tip{position:absolute;z-index:3;transform:translateY(-100%);display:grid;max-width:280px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;pointer-events:none;box-shadow:0 8px 24px -10px rgb(0 0 0/.5)}
 .tr-tip span{font-size:13px;opacity:.75}
+/* Phones (map under 560px wide, set in transit.js): everything on the map about twice as large. */
+.tr.big .tr-legend{gap:8px 20px;margin-bottom:14px;font-size:15px}
+.tr.big .tr-legend svg{width:32px;height:32px}
+.tr.big .seg{stroke-width:11}
+.tr.big .xfer{stroke-width:5;stroke-dasharray:1 10}
+.tr.big .ring{stroke-width:5}
+.tr.big .xch{stroke-width:4}
+.tr.big .duedot{stroke-width:2.5}
+.tr.big .st.ex .ring{stroke-dasharray:6 4.5}
+.tr.big .st:focus-visible .hit{stroke-width:3.5}
+.tr.big .pulse{stroke-width:3}
+.tr .pill rect,.tr .pill path{fill:var(--c)}
+.tr .pill text{fill:var(--ct);font:700 16px var(--display)}
+.tr .pill .bid{font-weight:800;font-size:17px}
+/* Level labels fold a level into one dot; the dot shows how many stations it holds. */
+.tr .lvl{cursor:pointer;outline:none}
+.tr .lvl .lhit{fill:rgba(0,0,0,0);pointer-events:all}
+.tr .lvl:focus-visible .lhit{stroke:var(--ink);stroke-width:2;rx:10px}
+.tr .lvl:hover .lvname{text-decoration:underline}
+.tr .lvl .lchev{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tr .pill .lchev{stroke:var(--ct)}
+.tr .hub{cursor:pointer;outline:none;transition:opacity .2s}
+.tr .hub.dim{opacity:.16}
+.tr .hubdot{fill:var(--c)}
+.tr .hubn{fill:var(--ct);font:800 12px var(--display);text-anchor:middle}
+.tr.big .tr-map .hubn{font-size:17px}
+.tr .hub:hover .hit{fill:color-mix(in srgb,var(--c) 22%,transparent)}
+.tr .hub:focus-visible .hit{fill:none;stroke:var(--ink);stroke-width:2.5}
+.tr-legend{--ct:var(--bg)}
+.tr.big .herelab text{font-size:16px}
+.tr.big .tr-tip{padding:9px 13px;font-size:16px}
+.tr.big .tr-tip span{font-size:14px}
 
 .tr-card{grid-area:card;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 18px 40px -26px rgb(0 0 0/.45)}
 .tr-cardhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -57,15 +89,22 @@ body[data-view=transit]{
 .tr-lines{grid-area:lines}
 .tr-h{margin:18px 0 14px;font:800 24px/1.1 var(--display)}
 .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px 30px}
-.tr-line h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 17px/1.2 var(--display)}
-.tr-line h3 small{margin-left:auto;font:600 13px var(--font);color:var(--muted);white-space:nowrap}
+.tr-line h3{margin:0 0 8px;font:700 17px/1.2 var(--display)}
+.tr-fold{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 4px 4px 0;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tr-fold:hover .tr-lname{text-decoration:underline}
+.tr-fold small{margin-left:auto;font:600 13px var(--font);color:var(--muted);white-space:nowrap}
+.tr-chev{color:var(--muted);transition:transform .2s}
+.tr-fold[aria-expanded=false] .tr-chev{transform:rotate(-90deg)}
+.tr-hubrow{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 8px 4px 0;border:0;border-radius:9px;background:none;color:var(--muted);font-size:15px;text-align:left;cursor:pointer}
+.tr-hubrow:hover{background:var(--soft);color:var(--ink)}
+.tr-hubdot{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:var(--ct);font:800 14px var(--display);font-style:normal}
 .tr-line ol{position:relative;list-style:none;margin:0;padding:0}
 .tr-line ol::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:5px;border-radius:3px;background:var(--c)}
 .tr-line button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 8px 4px 5px;border:0;border-radius:9px;background:none;text-align:left;font-size:15px;line-height:1.3;cursor:pointer;color:var(--ink)}
 .tr-line button:hover{background:var(--soft)}
 .tr-line .dot{flex:none;width:23px;height:23px;border:3px solid var(--c);border-radius:50%;background:var(--bg)}
 .tr-line .s1 .dot{background:radial-gradient(circle,var(--c) 0 3px,var(--bg) 3.6px)}
-.tr-line .s2 .dot{background:radial-gradient(circle,var(--c) 0 5.4px,var(--bg) 6px)}
+.tr-line .s2 .dot{background:linear-gradient(to top,var(--c) 50%,var(--bg) 50%)}
 .tr-line .s3 .dot{background:var(--c)}
 .tr-line .ex .dot{border-style:dashed}
 .tr-line em{font-style:normal;font-size:13px;color:var(--muted)}

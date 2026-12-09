@@ -10,8 +10,7 @@ GP.LANGS = [
 GP.slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
 
-/* levels: [{id:'A0', name:'Absolute Beginner', topics:[[title, symbol, seed?]], extras:[[title, symbol]]}]
-   seed: 0 none, 1 learned, 2 practiced, 3 fluent (only used when a viewer has no saved progress).
+/* levels: [{id:'A0', name:'Absolute Beginner', topics:[[title, symbol]], extras:[[title, symbol]]}]
    Ids come from the title, so inserting a topic later does not shift anyone's progress. */
 GP.defineLang = (code, levels) => {
   const L = GP.LANGS.find(l => l.code === code);
@@ -19,11 +18,11 @@ GP.defineLang = (code, levels) => {
   const seen = new Set();
   let n = 0;
   const make = (lv, row, extra) => {
-    const [t, sym, seed = 0] = row;
+    const [t, sym] = row;
     let id = lv.id.toLowerCase() + '-' + GP.slug(t);
     while (seen.has(id)) id += '-2';
     seen.add(id);
-    return { id, t, sym, seed, extra, lvl: lv.id, n: ++n };
+    return { id, t, sym, extra, lvl: lv.id, n: ++n };
   };
   L.levels = levels.map(lv => ({
     id: lv.id,

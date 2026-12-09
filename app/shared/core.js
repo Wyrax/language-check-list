@@ -4,8 +4,8 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.10.0';
-  GP.RELEASED = '2026-12-09';
+  GP.VERSION = '0.13.0';
+  GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
   GP.MODES = {
@@ -95,15 +95,6 @@
     for (const k of ['explainIn', 'native', 'interests']) if (typeof v[k] === 'string') o[k] = v[k].slice(0, 120);
     if (typeof v.showExtras === 'boolean') o.showExtras = v.showExtras;
     return o;
-  };
-  const seedProg = L => {
-    const items = {}, d = today();
-    for (const t of L.topics) if (t.seed > 0) {
-      const at = {};
-      for (let k = 1; k <= t.seed; k++) at[k] = d;
-      items[t.id] = { s: t.seed, at, rev: d, box: t.seed >= 3 ? 2 : 1 };
-    }
-    return { items };
   };
 
   /* ---------- storage ---------- */
@@ -419,7 +410,7 @@
       const key = 'progress-' + L.code;
       const local = cleanProg(lsGet(key));
       hadLocal[key] = !!local;
-      S.prog[L.code] = local || seedProg(L);
+      S.prog[L.code] = local || { items: {} };   // someone new starts with a blank checklist
     }
     const r = parseHash() || (() => {
       const last = lsGet('last');

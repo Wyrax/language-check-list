@@ -4,64 +4,123 @@
   let root, map, svg, tip, card, lines, ro, lastW = 0, layout = null;
 
   const lvIndex = () => Object.fromEntries(GP.lang().levels.map((l, i) => [l.id, i]));
+  // Width of a label in the map's font, for fitting the level labels.
+  const measure = document.createElement('canvas').getContext('2d');
+  const textW = (text, font) => { measure.font = `${font}, system-ui, sans-serif`; return measure.measureText(text).width; };
+
+  // Levels folded into a single dot by a click on their name (on the map or in the list), per language.
+  // Remembered in this browser only: it is a way of looking, not progress.
+  const folded = new Set((v => Array.isArray(v) ? v : [])(GP.lsGet('fold')));
+  const isFolded = lv => folded.has(`${S.lang}:${lv}`);
+  const toggleFold = lv => {
+    const k = `${S.lang}:${lv}`;
+    if (!folded.delete(k)) folded.add(k);
+    GP.lsSet('fold', [...folded]);
+    GP.emit();
+  };
+  const fluentIn = list => list.filter(t => (GP.item(t.id).s | 0) === 3).length;
 
   function draw() {
     if (!map) return;
     const W = map.clientWidth;
     if (!W) return;
     lastW = W;
-    const ts = GP.topics(), N = ts.length, li = lvIndex();
+    const li = lvIndex(), L = GP.lang();
     const st = GP.stats(), sel = S.sel.transit, filtering = GP.filtering();
+    // The route's stops: a station per topic, or one dot for a whole folded level.
+    const nodes = [];
+    for (const t of GP.topics()) {
+      const last = nodes[nodes.length - 1];
+      if (!isFolded(t.lvl)) nodes.push({ t, lvl: t.lvl });
+      else if (last && last.hub && last.lvl === t.lvl) last.topics.push(t);
+      else nodes.push({ hub: true, lvl: t.lvl, topics: [t] });
+    }
+    const N = nodes.length;
+    // On phones the map is drawn about twice as large: bigger stations and tap areas, thicker lines, larger labels,
+    // tighter bends between rows so a row still holds about six stations.
     const narrow = W < 560;
-    const R = narrow ? 7 : 8, rowH = narrow ? 66 : 78, padX = rowH / 2 + 16, top = 56;
-    const usable = W - padX * 2, minSp = narrow ? 27 : 33;
+    root.classList.toggle('big', narrow);
+    const R = narrow ? 14 : 8, rowH = narrow ? 120 : 78, turn = narrow ? 30 : rowH / 2;
+    const HR = R * (narrow ? 1.45 : 1.7);  // radius of a folded level's dot, which carries the level's name
+    const padX = turn + (narrow ? 12 : 16), top = narrow ? 72 : 56;
+    const usable = W - padX * 2, minSp = narrow ? 50 : 33;
     const per = Math.max(2, Math.min(N, Math.floor(usable / minSp) + 1));
     const sp = per > 1 ? usable / (per - 1) : 0;
     const rows = Math.ceil(N / per);
     const H = top + (rows - 1) * rowH + 60;
-    const pos = ts.map((t, i) => {
+    const pos = nodes.map((_, i) => {
       const r = Math.floor(i / per), c = i % per;
       return { x: padX + (r % 2 ? per - 1 - c : c) * sp, y: top + r * rowH, r };
     });
-    layout = { ts, pos, R };
+    layout = { nodes, pos, R, HR };
 
     let segs = '', stations = '', labels = '';
     for (let i = 0; i < N - 1; i++) {
       const a = pos[i], b = pos[i + 1];
-      const same = ts[i].lvl === ts[i + 1].lvl;
+      const same = nodes[i].lvl === nodes[i + 1].lvl;
+      // A bend between rows: out, down and back in with rounded corners (a half circle when turn is rowH/2).
+      const o = a.r % 2 === 0 ? 1 : 0, dx = o ? turn : -turn;
       const d = a.r === b.r
         ? `M${a.x.toFixed(1)},${a.y}H${b.x.toFixed(1)}`
-        : `M${a.x.toFixed(1)},${a.y}A${rowH / 2},${rowH / 2} 0 0 ${a.r % 2 === 0 ? 1 : 0} ${b.x.toFixed(1)},${b.y}`;
-      segs += `<path class="${same ? `seg L${li[ts[i].lvl]}` : 'seg xfer'}" d="${d}"/>`;
+        : `M${a.x.toFixed(1)},${a.y}a${turn},${turn} 0 0 ${o} ${dx},${turn}V${b.y - turn}a${turn},${turn} 0 0 ${o} ${-dx},${turn}`;
+      segs += `<path class="${same ? `seg L${li[nodes[i].lvl]}` : 'seg xfer'}" d="${d}"/>`;
     }
-    const L = GP.lang();
-    ts.forEach((t, i) => {
-      const { x, y } = pos[i];
-      const it = GP.item(t.id), s = it.s | 0, du = GP.due(it);
-      const first = i === 0 || ts[i - 1].lvl !== t.lvl;
-      const cls = `st L${li[t.lvl]} s${s}${filtering && !GP.matches(t) ? ' dim' : ''}${sel === t.id ? ' sel' : ''}${t.extra ? ' ex' : ''}`;
-      const hit = Math.max(R + 5, Math.min(sp / 2, 18));
-      stations += `<g class="${cls}" data-act="open" data-id="${t.id}" data-i="${i}" data-fk="st-${t.id}" tabindex="0" role="button"
-        aria-label="${esc(`${t.lvl}, ${t.t}: ${GP.STAGES[s]}`)}" transform="translate(${x.toFixed(1)},${y})">
-        <circle class="hit" r="${hit.toFixed(1)}"/>${first ? `<circle class="xch" r="${R + 5}"/>` : ''}
-        <circle class="ring" r="${R}"/>${s === 1 || s === 2 ? `<circle class="core" r="${(R * (s === 1 ? 0.36 : 0.64)).toFixed(1)}"/>` : ''}
-        ${du && du.due ? `<circle class="duedot" cx="${(R * 0.9).toFixed(1)}" cy="${(-R * 0.9).toFixed(1)}" r="3.8"/>` : ''}</g>`;
-      if (first) {
-        const lv = L.levels[li[t.lvl]], by = y - R - 24;
-        const nameW = lv.name.length * 7.6 + 8;
-        const right = x + 24 + nameW < W - 6;
-        labels += `<g class="badge L${li[t.lvl]}" transform="translate(${x.toFixed(1)},${by})"><rect x="-18" y="-12" width="36" height="24" rx="12"/><text y="5">${lv.id}</text></g>
-          <text class="lvname" x="${(right ? x + 24 : x - 24).toFixed(1)}" y="${by + 5}" text-anchor="${right ? 'start' : 'end'}">${esc(lv.name)}</text>`;
+    const hit = Math.max(R + 5, Math.min(sp / 2, narrow ? 30 : 18));
+    // Practiced fills the lower half of the ring, so it can't be mistaken for a full (fluent) station.
+    const ri = R - (narrow ? 2.2 : 1.2);
+    const core = s => s === 1 ? `<circle class="core" r="${(R * 0.36).toFixed(1)}"/>`
+      : s === 2 ? `<path class="core" d="M${-ri},0A${ri},${ri} 0 0 0 ${ri},0Z"/>` : '';
+    nodes.forEach((nd, i) => {
+      const { x, y } = pos[i], k = li[nd.lvl], lv = L.levels[k];
+      const first = i === 0 || nodes[i - 1].lvl !== nd.lvl;
+      const at = `transform="translate(${x.toFixed(1)},${y})"`;
+      if (nd.hub) {
+        const n = nd.topics.length, dim = filtering && !nd.topics.some(GP.matches);
+        stations += `<g class="hub L${k}${dim ? ' dim' : ''}" data-fold="${nd.lvl}" data-fk="hub-${nd.lvl}" data-i="${i}" tabindex="0" role="button" aria-expanded="false"
+          aria-label="${esc(`${lv.id} ${lv.name}, folded: ${n} topics, ${fluentIn(nd.topics)} fluent. Show its stations`)}" ${at}>
+          <circle class="hit" r="${Math.max(hit, HR + 6).toFixed(1)}"/><circle class="hubdot" r="${HR.toFixed(1)}"/><text class="hubn" y="${narrow ? 5.5 : 4}">${lv.id}</text></g>`;
+      } else {
+        const t = nd.t, it = GP.item(t.id), s = it.s | 0, du = GP.due(it);
+        const cls = `st L${k} s${s}${filtering && !GP.matches(t) ? ' dim' : ''}${sel === t.id ? ' sel' : ''}${t.extra ? ' ex' : ''}`;
+        stations += `<g class="${cls}" data-act="open" data-id="${t.id}" data-i="${i}" data-fk="st-${t.id}" tabindex="0" role="button"
+          aria-label="${esc(`${t.lvl}, ${t.t}: ${GP.STAGES[s]}`)}" ${at}>
+          <circle class="hit" r="${hit.toFixed(1)}"/>${first ? `<circle class="xch" r="${R + (narrow ? 6 : 5)}"/>` : ''}
+          <circle class="ring" r="${R}"/>${core(s)}
+          ${du && du.due ? `<circle class="duedot" cx="${(R * 0.9).toFixed(1)}" cy="${(-R * 0.9).toFixed(1)}" r="${narrow ? 7 : 3.8}"/>` : ''}</g>`;
+      }
+      if (!first || nd.hub) return;
+      // The level's label: a click folds the level into one dot (which then carries the level's name).
+      const act = `data-fold="${nd.lvl}" data-fk="lv-${nd.lvl}" tabindex="0" role="button" aria-expanded="true"
+        aria-label="${esc(`${lv.id} ${lv.name}: fold into one dot`)}"`;
+      const chev = (cx, cy) => `<path class="lchev" transform="translate(${cx.toFixed(1)},${cy})" d="M-4,-2L0,2L4,-2"/>`;
+      const r = R;
+      if (narrow) {
+        // One pill holding the level, its name and a fold arrow, kept on screen, with a notch pointing at the line.
+        const by = y - r - 28, fixed = 28 + textW(lv.id, '800 17px Overpass') + 8 + 20;
+        const name = lv.name, w = fixed + textW(name, '700 16px Overpass');
+        const left = Math.min(Math.max(x, w / 2 + 4), W - w / 2 - 4) - w / 2;
+        labels += `<g class="pill lvl L${k}" ${act}><rect class="lhit" x="${left.toFixed(1)}" y="${by - 22}" width="${w.toFixed(1)}" height="44"/>
+          <rect x="${left.toFixed(1)}" y="${by - 17}" width="${w.toFixed(1)}" height="34" rx="17"/>
+          <path d="M${(x - 7).toFixed(1)},${by + 16}L${x.toFixed(1)},${by + 24}L${(x + 7).toFixed(1)},${by + 16}Z"/>
+          <text x="${(left + 14).toFixed(1)}" y="${by + 6}"><tspan class="bid">${lv.id}</tspan><tspan dx="8">${esc(name)}</tspan></text>${chev(left + w - 18, by)}</g>`;
+      } else {
+        const by = y - r - 24, name = lv.name;
+        const nameW = textW(name, '700 14px Overpass') + 22;      // the name and its fold arrow
+        const nx = x + 24 + nameW < W - 6 ? x + 24 : x - 24 - nameW;
+        labels += `<g class="lvl L${k}" ${act}><rect class="lhit" x="${Math.min(x - 18, nx).toFixed(1)}" y="${by - 15}" width="${(nameW + 42).toFixed(1)}" height="30"/>
+          <g class="badge" transform="translate(${x.toFixed(1)},${by})"><rect x="-18" y="-12" width="36" height="24" rx="12"/><text y="5">${lv.id}</text></g>
+          <text class="lvname" x="${nx.toFixed(1)}" y="${by + 5}">${esc(name)}</text>${chev(nx + nameW - 9, by)}</g>`;
       }
     });
     let here = '';
     if (st.next) {
-      const i = ts.findIndex(t => t.id === st.next.id);
+      const i = nodes.findIndex(nd => nd.hub ? nd.topics.some(t => t.id === st.next.id) : nd.t.id === st.next.id);
       if (i >= 0) {
-        const { x, y } = pos[i];
-        const lx = Math.min(Math.max(x, 56), W - 56);
-        here = `<g class="here" transform="translate(${x.toFixed(1)},${y})"><circle class="pulse" r="${R + 3}"/></g>
-          <g class="herelab" transform="translate(${lx.toFixed(1)},${y + R + 21})"><rect x="-50" y="-12" width="100" height="24" rx="6"/><text y="5">You are here</text></g>`;
+        const { x, y } = pos[i], r = nodes[i].hub ? HR : R;
+        const hw = narrow ? 60 : 50, hh = narrow ? 15 : 12;
+        const lx = Math.min(Math.max(x, hw + 6), W - hw - 6);
+        here = `<g class="here" transform="translate(${x.toFixed(1)},${y})"><circle class="pulse" r="${(r + 3).toFixed(1)}"/></g>
+          <g class="herelab" transform="translate(${lx.toFixed(1)},${(y + r + (narrow ? 24 : 21)).toFixed(1)})"><rect x="${-hw}" y="${-hh}" width="${hw * 2}" height="${hh * 2}" rx="${narrow ? 8 : 6}"/><text y="${narrow ? 6 : 5}">You are here</text></g>`;
       }
     }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -72,13 +131,19 @@
 
   function showTip(g) {
     if (!layout || !g) return;
-    const i = +g.dataset.i, t = layout.ts[i], p = layout.pos[i];
-    if (!t || !p) return;
-    tip.innerHTML = `<b>${esc(GP.short(t.t))}</b><span>${t.lvl} · ${GP.STAGES[GP.item(t.id).s | 0]}</span>`;
+    const i = +g.dataset.i, nd = layout.nodes[i], p = layout.pos[i];
+    if (!nd || !p) return;
+    if (nd.hub) {
+      const lv = GP.lang().levels[lvIndex()[nd.lvl]];
+      tip.innerHTML = `<b>${lv.id} ${esc(lv.name)}</b><span>${nd.topics.length} stations, ${fluentIn(nd.topics)} fluent · click to show</span>`;
+    } else {
+      const t = nd.t;
+      tip.innerHTML = `<b>${esc(GP.short(t.t))}</b><span>${t.lvl} · ${GP.STAGES[GP.item(t.id).s | 0]}</span>`;
+    }
     tip.hidden = false;
     const w = tip.offsetWidth, W = map.clientWidth;
     tip.style.left = Math.min(Math.max(p.x - w / 2, 4), W - w - 4) + 'px';
-    tip.style.top = (p.y - layout.R - 12) + 'px';
+    tip.style.top = (p.y - (nd.hub ? layout.HR : layout.R) - 12) + 'px';
   }
 
   function renderCard(st) {
@@ -97,14 +162,20 @@
   function renderLines(st) {
     const L = GP.lang(), sel = S.sel.transit, filtering = GP.filtering();
     lines.innerHTML = `<h2 class="tr-h">All lines</h2><div class="tr-grid">${L.levels.map((lv, i) => {
-      const b = st.byLevel[i];
+      const b = st.byLevel[i], fold = isFolded(lv.id);
       const list = lv.topics.filter(GP.visible);
-      return `<section class="tr-line L${i}"><h3><span class="tr-badge L${i}">${lv.id}</span>${esc(lv.name)}<small>${b.counts[3]}/${b.total} fluent</small></h3>
-        <ol>${list.map(t => {
+      // The heading folds the line into one dot, or shows its stations again; so does the folded dot.
+      const head = `<h3><button type="button" class="tr-fold" data-fold="${lv.id}" data-fk="lf-${lv.id}" aria-expanded="${!fold}"
+          title="${fold ? 'Show its stations' : 'Fold into one dot'}"><span class="tr-badge L${i}">${lv.id}</span><span class="tr-lname">${esc(lv.name)}</span>
+          <small>${b.counts[3]}/${b.total} fluent</small>${GP.ui.icon('chev', 'ic tr-chev')}</button></h3>`;
+      const body = fold
+        ? `<button type="button" class="tr-hubrow" data-fold="${lv.id}" data-fk="lh-${lv.id}" aria-expanded="false"><i class="tr-hubdot">${lv.id}</i><span>${list.length} stations folded · show them</span></button>`
+        : `<ol>${list.map(t => {
           const it = GP.item(t.id), s = it.s | 0, du = GP.due(it);
           return `<li class="s${s}${filtering && !GP.matches(t) ? ' dim' : ''}${sel === t.id ? ' sel' : ''}${t.extra ? ' ex' : ''}">
             <button data-act="open" data-id="${t.id}" data-fk="ls-${t.id}"><i class="dot"></i><span>${esc(GP.short(t.t))}${t.extra ? ' <em>suggested</em>' : ''}</span>${du && du.due ? '<b class="tr-due">review</b>' : ''}</button></li>`;
-        }).join('')}</ol></section>`;
+        }).join('')}</ol>`;
+      return `<section class="tr-line L${i}${fold ? ' folded' : ''}">${head}${body}</section>`;
     }).join('')}</div>`;
   }
 
@@ -117,10 +188,11 @@
             <div class="tr-legend" aria-hidden="true">
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/></svg>Not started</span>
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="core" r="2.6"/></svg>Learned</span>
-              <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="core" r="4.5"/></svg>Practiced</span>
+              <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><path class="core" d="M-5.6,0A5.6,5.6 0 0 0 5.6,0Z"/></svg>Practiced</span>
               <span class="lg3"><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/></svg>Fluent</span>
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="duedot" cx="6" cy="-6" r="3.6"/></svg>Review due</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="xch" r="11"/><circle class="ring" r="7"/></svg>Change for next level</span>
+              <span><svg viewBox="-12 -12 24 24"><circle class="hubdot" r="11"/><text class="hubn" y="4">A1</text></svg>Folded level: tap a level’s name to fold, the dot to open</span>
             </div>
             <div class="tr-map"><svg role="group" aria-label="Route map from A0 to C1"></svg><div class="tr-tip" hidden></div></div>
           </div>
@@ -136,12 +208,18 @@
       lines = root.querySelector('.tr-lines');
       ro = new ResizeObserver(() => { if (map.clientWidth !== lastW) draw(); });
       ro.observe(map);
-      svg.addEventListener('pointerover', e => showTip(e.target.closest('.st')));
+      // Labels are sized with the map's web font: draw again once it has loaded.
+      if (document.fonts) document.fonts.ready.then(() => { if (map) draw(); });
+      svg.addEventListener('pointerover', e => showTip(e.target.closest('.st, .hub')));
       svg.addEventListener('pointerleave', () => { tip.hidden = true; });
-      svg.addEventListener('focusin', e => showTip(e.target.closest('.st')));
+      svg.addEventListener('focusin', e => showTip(e.target.closest('.st, .hub')));
       svg.addEventListener('focusout', () => { tip.hidden = true; });
+      root.addEventListener('click', e => {
+        const f = e.target.closest('[data-fold]');
+        if (f) toggleFold(f.dataset.fold);
+      });
       svg.addEventListener('keydown', e => {
-        const g = e.target.closest('.st');
+        const g = e.target.closest('.st, [data-fold]');
         if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
       });
     },
