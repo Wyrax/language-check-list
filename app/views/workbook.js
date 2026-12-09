@@ -40,7 +40,7 @@
         const j = e.target.closest('[data-jump]');
         if (!j) return;
         const sec = root.querySelector(`#wb-${j.dataset.jump}`);
-        if (sec) sec.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        if (sec) GP.ui.scrollToEl(sec, 'start');
       });
     },
     unmount() { root = null; },

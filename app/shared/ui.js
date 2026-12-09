@@ -77,6 +77,29 @@
     </div>`;
   };
 
+  /* Scroll an element into view. Android in-app browsers (an Android WebView, as in the Claude Android app)
+     can ignore a smooth scroll the page asks for, so there it jumps at once. Elsewhere it scrolls smoothly,
+     then checks once the scroll should have finished and jumps the rest of the way if it didn't arrive.
+     A person scrolling meanwhile cancels the check. */
+  const inAndroidApp = () => /; wv\)/.test(navigator.userAgent);
+  ui.scrollToEl = (el, block = 'start') => {
+    const smooth = !inAndroidApp() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block, behavior: smooth ? 'smooth' : 'auto' });
+    if (!smooth) return;
+    let touched = false;
+    const mark = () => { touched = true; };
+    const kinds = ['wheel', 'touchstart', 'keydown'];
+    kinds.forEach(k => addEventListener(k, mark, { passive: true }));
+    setTimeout(() => {
+      kinds.forEach(k => removeEventListener(k, mark));
+      if (touched || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const off = block === 'center' ? r.top + r.height / 2 - innerHeight / 2 : r.top - pad;
+      if (Math.abs(off) > 48) el.scrollIntoView({ block });
+    }, 900);
+  };
+
   /* ---------- app version (GP.VERSION in core.js) ---------- */
   {
     const v = `v${GP.VERSION}`, [y, m, d] = GP.RELEASED.split('-').map(Number);
@@ -189,7 +212,7 @@
     if (ui.reveal) {
       const el = document.querySelector(`#view [data-anchor="${CSS.escape(ui.reveal)}"]`);
       ui.reveal = null;
-      if (el) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (el) ui.scrollToEl(el, 'center');
     }
     ui.justTicked = null;
   }
