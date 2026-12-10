@@ -22,15 +22,15 @@
   };
   const icon = ui.icon = (n, cls = 'ic') =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
-  // Lesson buttons run the lesson in the page when Claude is available here, otherwise they open a Claude chat.
-  ui.lessonIcon = (cls = 'ic') => icon(S.sampleOk ? 'chat' : 'ext', cls);
-  // A lesson control. With Claude available here it is a plain button that teaches in the page: Claude's apps
-  // catch every link click with an "Open this site?" prompt, even one the page cancels, so it must not be a link.
-  // Without Claude it is a link that opens a new Claude chat with the lesson prompt typed in.
+  // Lesson buttons teach in the page when Claude is the chosen LLM and available here, otherwise they open a chat.
+  ui.lessonIcon = (cls = 'ic') => icon(GP.inPage() ? 'chat' : 'ext', cls);
+  // A lesson control. Teaching in the page it is a plain button: Claude's apps catch every link click with an
+  // "Open this site?" prompt, even one the page cancels, so it must not be a link. Otherwise it is a link to a
+  // new chat with the chosen LLM (Settings → Preferred LLM); a click also copies the prompt where that helps.
   ui.lesson = (id, mode, { cls = '', fk = '', title = '' }, inner) => {
-    const attrs = `${cls ? ` class="${cls}"` : ''}${fk ? ` data-fk="${fk}"` : ''}${title ? ` title="${esc(title)}"` : ''}`;
-    return S.sampleOk
-      ? `<button type="button"${attrs} data-act="lesson" data-id="${id}" data-mode="${mode}">${inner}</button>`
+    const attrs = `${cls ? ` class="${cls}"` : ''}${fk ? ` data-fk="${fk}"` : ''}${title ? ` title="${esc(title)}"` : ''} data-act="lesson" data-id="${id}" data-mode="${mode}"`;
+    return GP.inPage()
+      ? `<button type="button"${attrs}>${inner}</button>`
       : `<a${attrs} href="${esc(GP.lessonUrl(id, mode))}" target="_blank" rel="noopener">${inner}</a>`;
   };
 
@@ -70,7 +70,7 @@
       <div class="tc-stages" role="group" aria-label="Stage">${stages}</div>
       ${dates ? `<p class="tc-dates">${dates}</p>` : ''}
       ${review}
-      <p class="tc-label">Learn with Claude</p>
+      <p class="tc-label">Learn with ${GP.ai().name}</p>
       <ul class="tc-modes">${modes}</ul>
       ${quiz}
       <label class="tc-note"><span class="tc-label">Notes</span>
@@ -154,10 +154,12 @@
 
     $('#tagline').textContent = empty
       ? `${L.name} grammar from A0 to C1. The topic list is on its way.`
-      : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. ${S.sampleOk ? 'Claude teaches each lesson right here.' : 'Lessons open in Claude.'}`;
-    $('#lessonNote').textContent = S.sampleOk
+      : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. ${GP.inPage() ? 'Claude teaches each lesson right here.' : `Lessons open in ${GP.ai().name}.`}`;
+    $('#lessonNote').textContent = GP.inPage()
       ? 'Lesson buttons start a lesson with Claude right in this page. The copy button next to each one copies the lesson prompt for a Claude chat.'
-      : 'Lesson buttons open a new Claude chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.';
+      : GP.ai().paste
+        ? `Lesson buttons copy the lesson prompt and open ${GP.ai().name} in a new tab: paste it there to start. The copy button next to each one only copies the prompt.`
+        : `Lesson buttons open a new ${GP.ai().name} chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.`;
 
     if (st) {
       const pct = Math.round(st.score * 100);
@@ -171,7 +173,7 @@
         <div class="td-next">${n
           ? `<span class="td-k">Next up</span>
              <button class="td-topic" data-act="open" data-id="${n.id}" data-reveal="1" data-fk="td-${n.id}"><span class="td-lvl">${n.lvl}</span>${esc(GP.short(n.t))}</button>
-             ${ui.lesson(n.id, GP.modeFor(n.id), { cls: 'btn primary sm', fk: `tl-${n.id}` }, `${GP.MODES[GP.modeFor(n.id)].label} with Claude ${ui.lessonIcon()}`)}`
+             ${ui.lesson(n.id, GP.modeFor(n.id), { cls: 'btn primary sm', fk: `tl-${n.id}` }, `${GP.MODES[GP.modeFor(n.id)].label} with ${GP.ai().name} ${ui.lessonIcon()}`)}`
           : `<span class="td-k">Every topic is fluent. Keep up the reviews.</span>`}</div>
         <div class="td-due"><span class="td-k">${due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due` : 'No reviews due'}</span>
           ${due.slice(0, 6).map(d => `<button class="chip due" data-act="open" data-id="${d.t.id}" data-reveal="1" data-fk="dc-${d.t.id}">${esc(GP.short(d.t.t))}</button>`).join('')}
@@ -270,10 +272,19 @@
     const langs = ['English', 'Croatian', 'Albanian', 'Ukrainian', 'Polish', 'German', 'Spanish', 'French', 'Italian', 'Serbian', 'Bosnian', 'Macedonian', 'Turkish', 'Russian'];
     openDlg(`<h2>Settings</h2>
       <p class="muted">These shape every lesson prompt and quiz, in all three designs.</p>
+      <fieldset class="ai-pick"><legend>Preferred LLM</legend>
+        <div class="ai-seg">${Object.entries(GP.AIS).map(([k, a]) => `<label><input type="radio" name="ai" data-set="ai" value="${k}" ${s.ai === k ? 'checked' : ''}>${a.name}</label>`).join('')}</div>
+        <dl class="ai-desc">
+          <div data-ai="claude"><dt>Claude</dt><dd>Teaches the lesson right here in the page, as a chat, and you can mark the stage from it. Where that isn’t available, it opens a new Claude chat with the lesson prompt filled in.</dd></div>
+          <div data-ai="chatgpt"><dt>ChatGPT</dt><dd>Opens ChatGPT in a new tab with the lesson prompt filled in. The prompt is also copied, so you can paste it if the box comes up empty.</dd></div>
+          <div data-ai="gemini"><dt>Gemini</dt><dd>Gemini can’t be opened with a prompt filled in, so the lesson prompt is copied and Gemini opens in a new tab: paste it there to start (Ctrl+V or ⌘V, or long-press and Paste on a phone).</dd></div>
+        </dl>
+        <small>With ChatGPT or Gemini, come back here to tick Learned, Practiced or Fluent. Quick quizzes always run with Claude, in this page. In the Claude apps, opening another site may ask you to confirm first.</small>
+      </fieldset>
       <label class="fld"><span>Explain lessons in</span><input data-set="explainIn" list="langlist" value="${esc(s.explainIn)}" autocomplete="off">
         <small>Examples stay in the language you are learning.</small></label>
       <label class="fld"><span>My native language</span><input data-set="native" value="${esc(s.native)}" placeholder="for example Spanish" autocomplete="off">
-        <small>Claude points out mistakes typical for its speakers.</small></label>
+        <small>The tutor points out mistakes typical for its speakers.</small></label>
       <label class="fld"><span>Topics I enjoy</span><input data-set="interests" value="${esc(s.interests)}" placeholder="for example travel, football, cooking" autocomplete="off">
         <small>Used for example sentences.</small></label>
       <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show suggested topics (common gaps the original list doesn’t cover)</label>
@@ -620,12 +631,14 @@
         break;
       }
       case 'close-sel': GP.select(null); break;
-      case 'copy': copyText(GP.promptFor(id, d.mode), 'Prompt copied. Paste it into a new Claude chat.'); break;
+      case 'copy': copyText(GP.promptFor(id, d.mode), `Prompt copied. Paste it into a new ${GP.ai().name} chat.`); break;
       case 'copy-text': { const src = document.getElementById(d.src); if (src) copyText(src.value, 'Copied'); break; }
       case 'lesson':
-        // Only rendered as a button when Claude is available here. If it went away since, offer the prompt to copy.
-        if (S.sampleOk && GP.sample) openLesson(id, d.mode);
-        else openChatFallback(GP.lessonUrl(id, d.mode));
+        // A link opens the chosen LLM in a new tab by itself; ChatGPT and Gemini also get the prompt copied.
+        if (el.tagName === 'A') { lessonLinkCopy(id, d.mode); break; }
+        // A button teaches here. If Claude went away since it was drawn, offer the prompt to copy.
+        if (GP.inPage()) openLesson(id, d.mode);
+        else openChatFallback(GP.chatUrl(GP.promptFor(id, d.mode)));
         break;
       case 'ls-stop': if (lesson && lesson.ctl) lesson.ctl.abort(); break;
       case 'ls-retry': sendLesson(); break;
@@ -718,6 +731,14 @@
       openChatFallback(a.href);
     }, 1200);
   });
+
+  // Opening ChatGPT or Gemini from a lesson link: copy the prompt too. Gemini needs it pasted, so say so (or, where
+  // copying is blocked, show it to copy by hand); for ChatGPT it's only a spare, in case the box comes up empty.
+  function lessonLinkCopy(id, mode) {
+    const a = GP.ai(), prompt = GP.promptFor(id, mode);
+    if (a.paste) copyText(prompt, `Prompt copied. Paste it into ${a.name} to start.`);
+    else if (a !== GP.AIS.claude) try { navigator.clipboard.writeText(prompt).catch(() => {}); } catch { /* no clipboard here */ }
+  }
 
   function openChatFallback(href) {
     const prompt = new URL(href).searchParams.get('q') || '';

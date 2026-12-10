@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grammar Path</title>
-<meta name="claude:search" content="A grammar checklist and progress tracker for English from A0 to C1, with Croatian and Albanian lists to come. Each topic moves through Learned, Practiced and Fluent, with spaced reviews, notes and quick quizzes. Lessons run as a chat with Claude inside the page or open in a new Claude chat. Three looks: a ruled workbook, a transit map and a periodic-table tile grid.">
+<meta name="claude:search" content="A grammar checklist and progress tracker for English from A0 to C1, with Croatian and Albanian lists to come. Each topic moves through Learned, Practiced and Fluent, with spaced reviews, notes and quick quizzes. Lessons run as a chat with Claude inside the page, or open in a new Claude, ChatGPT or Gemini chat, as chosen in Settings. Three looks: a ruled workbook, a transit map and a periodic-table tile grid.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="artifact-thumbnail" href="thumb-dark.png" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -150,6 +150,22 @@ dialog h3{margin:0;font-size:16px}
 .fld input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font-size:16px}
 .fld small{font-size:13px;color:var(--muted)}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:15px;cursor:pointer}
+.ai-pick{margin:16px 0 0;padding:0;border:0;min-width:0}
+.ai-pick legend{padding:0;margin-bottom:6px;font-weight:600;font-size:15px}
+.ai-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.ai-seg label{position:relative;display:grid;place-items:center;min-height:44px;border-left:1px solid var(--line);color:var(--muted);font-weight:600;font-size:15px;cursor:pointer}
+.ai-seg label:first-child{border-left:0}
+.ai-seg label:hover{color:var(--ink)}
+.ai-seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.ai-seg label:has(input:checked){background:var(--s3);color:var(--on-accent)}
+.ai-seg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-4px}
+.ai-desc{display:grid;gap:6px;margin:12px 0 10px}
+.ai-desc div{padding:8px 12px;border-left:3px solid var(--line);border-radius:0 8px 8px 0}
+.ai-desc dt{font-weight:700;font-size:15px}
+.ai-desc dd{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+.ai-pick:has(input[value=claude]:checked) [data-ai=claude],.ai-pick:has(input[value=chatgpt]:checked) [data-ai=chatgpt],.ai-pick:has(input[value=gemini]:checked) [data-ai=gemini]{border-left-color:var(--s3);background:var(--soft)}
+.ai-pick:has(input[value=claude]:checked) [data-ai=claude] dd,.ai-pick:has(input[value=chatgpt]:checked) [data-ai=chatgpt] dd,.ai-pick:has(input[value=gemini]:checked) [data-ai=gemini] dd{color:var(--ink)}
+.ai-pick small{display:block;font-size:13px;color:var(--muted)}
 .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:14px}
 .ex-grid p{margin:2px 0 8px;font-size:14px}
 .ex-grid textarea,#imTxt,.copybox{display:block;width:100%;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical}

@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.13.0';
+  GP.VERSION = '0.14.0';
   GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
@@ -43,7 +43,7 @@
   const S = GP.state = {
     lang: 'en',
     view: 'workbook',
-    settings: { explainIn: 'English', native: '', interests: '', showExtras: true },
+    settings: { explainIn: 'English', native: '', interests: '', showExtras: true, ai: 'claude' },
     prog: {},                                   // code -> { items: { id: {s, at, rev, box, note} } }
     sel: { workbook: null, transit: null, tiles: null },
     filter: { q: '', status: 'all' },
@@ -94,6 +94,7 @@
     if (!v || typeof v !== 'object') return o;
     for (const k of ['explainIn', 'native', 'interests']) if (typeof v[k] === 'string') o[k] = v[k].slice(0, 120);
     if (typeof v.showExtras === 'boolean') o.showExtras = v.showExtras;
+    if (Object.hasOwn(GP.AIS, v.ai)) o.ai = v.ai;
     return o;
   };
 
@@ -342,7 +343,16 @@
     ].join('\n\n');
   };
   GP.chatUrl = prompt => 'https://claude.ai/new?q=' + encodeURIComponent(prompt);
-  GP.lessonUrl = (id, mode) => GP.chatUrl(GP.promptFor(id, mode));
+  // Where lesson buttons take the learner (Settings → Preferred LLM). Only Claude can teach inside this page;
+  // the others open in a new tab: ChatGPT with the prompt filled in, Gemini (no such link) with the prompt copied.
+  GP.AIS = {
+    claude:  { name: 'Claude',  url: GP.chatUrl },
+    chatgpt: { name: 'ChatGPT', url: p => 'https://chatgpt.com/?q=' + encodeURIComponent(p) },
+    gemini:  { name: 'Gemini',  url: () => 'https://gemini.google.com/app', paste: true },
+  };
+  GP.ai = () => GP.AIS[S.settings.ai] || GP.AIS.claude;
+  GP.inPage = () => S.settings.ai === 'claude' && S.sampleOk && !!GP.sample;
+  GP.lessonUrl = (id, mode) => GP.ai().url(GP.promptFor(id, mode));
 
   GP.draftListPrompt = L =>
     `Create a complete ${L.name} grammar checklist from A0 (absolute beginner) to C1 (advanced) for an adult learner. ` +
