@@ -284,7 +284,7 @@
       <label class="fld"><span>Explain lessons in</span><input data-set="explainIn" list="langlist" value="${esc(s.explainIn)}" autocomplete="off">
         <small>Examples stay in the language you are learning.</small></label>
       <label class="fld"><span>My native language</span><input data-set="native" value="${esc(s.native)}" placeholder="for example Spanish" autocomplete="off">
-        <small>The tutor points out mistakes typical for its speakers.</small></label>
+        <small>The tutor points out mistakes typical for its speakers, and translation exercises use only this language. Leave it empty for no translation exercises.</small></label>
       <label class="fld"><span>Topics I enjoy</span><input data-set="interests" value="${esc(s.interests)}" placeholder="for example travel, football, cooking" autocomplete="off">
         <small>Used for example sentences.</small></label>
       <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show suggested topics (common gaps the original list doesn’t cover)</label>

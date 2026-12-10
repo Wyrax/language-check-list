@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.15.0';
+  GP.VERSION = '0.16.0';
   GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
@@ -306,12 +306,26 @@
     const est = GP.stats().est;
     return est ? `I'm solid up to ${est}.` : `I'm a beginner.`;
   };
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const andList = a => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
+  // The learner's native language, if set and not the one being learned: the only source for translation tasks.
+  const nativeOf = L => { const n = S.settings.native.trim(); return n && !same(n, L.name) ? n : ''; };
+  // Which languages a lesson may use at all. Left to itself the tutor sometimes sets translation tasks from a
+  // language it guesses (German, Spanish...), so every prompt names the allowed ones and rules out the rest.
+  const langRule = L => {
+    const ex = S.settings.explainIn.trim(), nat = nativeOf(L);
+    const ok = [L.name, ...new Set([ex, nat].filter(x => x && !same(x, L.name)))];
+    return nat
+      ? `Use no language other than ${andList(ok)}; translation tasks only ever go from ${nat} into ${L.name}.`
+      : `Use no language other than ${andList(ok)}, and give me no translation tasks.`;
+  };
   const personal = (L, withInterests = true) => {
-    const s = S.settings, out = [];
-    if (s.native.trim()) out.push(`My native language is ${s.native.trim()}; point out mistakes its speakers typically make.`);
+    const s = S.settings, out = [], nat = nativeOf(L);
+    if (nat) out.push(`My native language is ${nat}; point out mistakes its speakers typically make.`);
     if (withInterests && s.interests.trim()) out.push(`Use examples about ${s.interests.trim()}.`);
     const ex = s.explainIn.trim();
-    if (ex && ex.toLowerCase() !== L.name.toLowerCase()) out.push(`Explain in ${ex}, but keep all examples in ${L.name}.`);
+    if (ex && !same(ex, L.name)) out.push(`Explain in ${ex}, but keep all examples in ${L.name}.`);
+    out.push(langRule(L));
     return out.join(' ');
   };
 
@@ -324,7 +338,7 @@
     const me = `${levelLine()} ${personal(L)}`.trim();
     if (mode === 'practice') return [
       `You are my ${L.name} grammar coach. I've already learned ${topic} and now want to practise it. ${me}`,
-      `Give me 10 exercises, ONE at a time, getting harder as we go. Mix gap-fill, sentence transformation, error correction and short translation. Wait for my answer each time, then mark it right or wrong with a one-line explanation.`,
+      `Give me 10 exercises, ONE at a time, getting harder as we go. Mix gap-fill, sentence transformation${nativeOf(L) ? `, error correction and short translation from ${nativeOf(L)} into ${L.name}` : ' and error correction'}. Wait for my answer each time, then mark it right or wrong with a one-line explanation.`,
       `After the 10th, give my score, say whether I'm ready to mark this topic as "Practiced", and name the kind of item I should drill more.`,
     ].join('\n\n');
     if (mode === 'fluency') return [
@@ -368,7 +382,7 @@
     const whyLang = ex && ex.toLowerCase() !== 'english' ? ` Write each "why" in ${ex}.` : '';
     return `Write a 5-question multiple-choice quiz testing the ${L.name} grammar topic "${t.t}" (CEFR ${t.lvl}). ` +
       `Focus: ${focus}. Each question has exactly 4 options and exactly one correct answer. Vary the types ` +
-      `(gap-fill, choose the correct sentence, spot the error). Keep questions short.${whyLang}\n\n` +
+      `(gap-fill, choose the correct sentence, spot the error). Write every question and option in ${L.name}, with no translation questions. Keep questions short.${whyLang}\n\n` +
       `Reply with only JSON, no other text, in this shape:\n` +
       `{"questions":[{"q":"She ___ to work every day.","options":["go","goes","going","gone"],"answer":1,"why":"Third person singular adds -s."}]}`;
   };
