@@ -267,6 +267,36 @@
     }
   }
 
+  // "Explain lessons in": a real list (English plus the languages the learner added), ending in "Add a language…".
+  // It used to be a text box with suggestions, which only offers entries matching what's typed, so once it
+  // said "Ukrainian" no other language could be picked.
+  function exPickHtml(adding = false, msg = '', bad = false) {
+    const cur = (S.settings.explainIn.trim() || 'English').toLowerCase();
+    const opts = GP.explainLangs().map(l =>
+      `<option value="${esc(l)}"${!adding && l.toLowerCase() === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    return `<label for="exSel"><span>Explain lessons in</span></label>
+      <div class="ex-pick"><select id="exSel">${opts}<option value="__add"${adding ? ' selected' : ''}>Add a language…</option></select>
+        ${!adding && cur !== 'english' ? '<button type="button" class="btn sm ghost" data-act="ex-remove">Remove from list</button>' : ''}</div>
+      ${adding ? `<div class="ex-add"><input id="exNew" list="langlist" maxlength="40" placeholder="Language name" autocomplete="off" aria-label="Language to add">
+        <button type="button" class="btn sm" data-act="ex-add">Add</button><button type="button" class="btn sm ghost" data-act="ex-cancel">Cancel</button></div>` : ''}
+      <small id="exMsg" role="status"${bad ? ' class="bad"' : ''}>${esc(msg || 'Examples stay in the language you are learning. Languages you add stay in this list.')}</small>`;
+  }
+  function exRender(adding, msg = '', bad = false) {
+    const f = $('#exFld');
+    if (!f) return;
+    f.innerHTML = exPickHtml(adding, msg, bad);
+    $(adding ? '#exNew' : '#exSel').focus();
+  }
+  function exAdd() {
+    const inp = $('#exNew');
+    if (!inp) return;
+    const v = inp.value.trim(), got = v && GP.addExplainLang(v);
+    if (got) return exRender(false, `Lessons are now explained in ${got}.`);
+    const keep = inp.value;
+    exRender(true, v ? 'Use letters only, for example Ukrainian.' : 'Type the name of a language first.', true);
+    $('#exNew').value = keep;
+  }
+
   function openSettings() {
     const s = S.settings;
     const langs = ['English', 'Croatian', 'Albanian', 'Ukrainian', 'Polish', 'German', 'Spanish', 'French', 'Italian', 'Serbian', 'Bosnian', 'Macedonian', 'Turkish', 'Russian'];
@@ -281,8 +311,7 @@
         </dl>
         <small>With ChatGPT or Gemini, come back here to tick Learned, Practiced or Fluent. Quick quizzes always run with Claude, in this page. In the Claude apps, opening another site may ask you to confirm first.</small>
       </fieldset>
-      <label class="fld"><span>Explain lessons in</span><input data-set="explainIn" list="langlist" value="${esc(s.explainIn)}" autocomplete="off">
-        <small>Examples stay in the language you are learning.</small></label>
+      <div class="fld" id="exFld">${exPickHtml()}</div>
       <label class="fld"><span>My native language</span><input data-set="native" value="${esc(s.native)}" placeholder="for example Spanish" autocomplete="off">
         <small>The tutor points out mistakes typical for its speakers, and translation exercises use only this language. Leave it empty for no translation exercises.</small></label>
       <label class="fld"><span>Topics I enjoy</span><input data-set="interests" value="${esc(s.interests)}" placeholder="for example travel, football, cooking" autocomplete="off">
@@ -533,6 +562,11 @@
     sendLesson(v);
   });
   dlg.addEventListener('keydown', e => {
+    if (e.target.id === 'exNew' && !e.isComposing && (e.key === 'Enter' || e.key === 'Escape')) {
+      e.preventDefault();      // Escape here cancels adding, not the whole Settings dialog
+      if (e.key === 'Enter') exAdd(); else exRender(false);
+      return;
+    }
     if (e.target.id === 'lsIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       $('#lsForm').requestSubmit();
@@ -620,6 +654,9 @@
     const d = el.dataset, id = d.id;
     switch (d.act) {
       case 'lang': GP.go(d.code, S.view); break;
+      case 'ex-add': exAdd(); break;
+      case 'ex-cancel': exRender(false); break;
+      case 'ex-remove': { const n = S.settings.explainIn.trim(); GP.removeExplainLang(n); exRender(false, `${n} is off the list. Lessons are explained in English.`); break; }
       case 'view': GP.go(S.lang, d.v); break;
       case 'stage': GP.setStage(id, +d.s); break;
       case 'tick': ui.justTicked = `${id}:${d.k}`; GP.tick(id, +d.k); break;
@@ -704,6 +741,10 @@
     if (t.matches('[data-set]') && t.type === 'checkbox') GP.setSetting(t.dataset.set, t.checked);
     else if (t.id === 'status') GP.setFilter('status', t.value);
     else if (t.id === 'extras') GP.setSetting('showExtras', t.checked);
+    else if (t.id === 'exSel') {
+      if (t.value === '__add') exRender(true);
+      else { GP.setSetting('explainIn', t.value); exRender(false); }
+    }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !dlg.open && S.sel[S.view]) {

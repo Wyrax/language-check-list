@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.16.0';
+  GP.VERSION = '0.17.0';
   GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
@@ -43,7 +43,7 @@
   const S = GP.state = {
     lang: 'en',
     view: 'workbook',
-    settings: { explainIn: 'English', native: '', interests: '', showExtras: true, ai: 'claude' },
+    settings: { explainIn: 'English', native: '', interests: '', showExtras: true, ai: 'claude', langs: [] },
     prog: {},                                   // code -> { items: { id: {s, at, rev, box, note} } }
     sel: { workbook: null, transit: null, tiles: null },
     filter: { q: '', status: 'all' },
@@ -89,12 +89,24 @@
     for (const [id, v] of Object.entries(p.items)) { const c = cleanItem(v); if (c) items[id] = c; }
     return { items };
   };
+  // Languages the learner added for "Explain lessons in", newest first (English is always offered, so never stored).
+  const cleanLangs = (list, current) => {
+    const out = [], seen = new Set(['english']);
+    for (const x of [current, ...(Array.isArray(list) ? list : [])]) {
+      if (typeof x !== 'string') continue;
+      const n = x.trim().replace(/\s+/g, ' ').slice(0, 40), k = n.toLowerCase();
+      if (n && !seen.has(k)) { seen.add(k); out.push(n); }
+    }
+    return out.slice(0, 12);
+  };
   const cleanSettings = v => {
     const o = {};
     if (!v || typeof v !== 'object') return o;
     for (const k of ['explainIn', 'native', 'interests']) if (typeof v[k] === 'string') o[k] = v[k].slice(0, 120);
     if (typeof v.showExtras === 'boolean') o.showExtras = v.showExtras;
     if (Object.hasOwn(GP.AIS, v.ai)) o.ai = v.ai;
+    // Settings saved before the list existed keep their language in it.
+    if (Array.isArray(v.langs) || typeof v.explainIn === 'string') o.langs = cleanLangs(v.langs, v.explainIn);
     return o;
   };
 
@@ -243,6 +255,32 @@
 
   GP.setSetting = (k, v) => {
     S.settings[k] = v;
+    persist('settings');
+    GP.emit();
+  };
+  // The "Explain lessons in" list: English, then the added languages A to Z.
+  GP.explainLangs = () => {
+    const s = S.settings, cur = s.explainIn.trim();
+    const more = cleanLangs(s.langs, cur).sort((a, b) => a.localeCompare(b));
+    return ['English', ...more];
+  };
+  // Adds a language to the list and explains lessons in it. Returns the name used, or '' if it isn't a name.
+  GP.addExplainLang = name => {
+    const n = String(name).trim().replace(/\s+/g, ' ');
+    if (!/^\p{L}[\p{L}\p{M} '’()-]{0,39}$/u.test(n)) return '';
+    const [f, ...r] = [...n], nice = f.toLocaleUpperCase() + r.join('');
+    const s = S.settings, have = GP.explainLangs().find(x => x.toLowerCase() === nice.toLowerCase());
+    if (!have) s.langs = cleanLangs([nice, ...s.langs]);
+    s.explainIn = have || nice;
+    persist('settings');
+    GP.emit();
+    return s.explainIn;
+  };
+  // Takes a language off the list; if lessons were explained in it, they go back to English.
+  GP.removeExplainLang = name => {
+    const s = S.settings, k = String(name).trim().toLowerCase();
+    s.langs = s.langs.filter(x => x.toLowerCase() !== k);
+    if (s.explainIn.trim().toLowerCase() === k) s.explainIn = 'English';
     persist('settings');
     GP.emit();
   };
