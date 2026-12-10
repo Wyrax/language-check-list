@@ -11,7 +11,7 @@ body[data-view=workbook]{
   --hl:light-dark(#fff06a,#575419);--pen:light-dark(#d1303d,#ff7b84);--margin:light-dark(#f3aeb5,#5c2b33);
   --font:'Atkinson Hyperlegible',system-ui,sans-serif;--display:'Atkinson Hyperlegible',system-ui,sans-serif;--hand:'Caveat',cursive;
 }
-.wb{--num:44px;--tick:44px;padding-bottom:40px}
+.wb{--num:44px;--tick:44px;--go:156px;padding-bottom:40px}
 .wb-tabs{display:flex;gap:6px;overflow-x:auto;padding-top:22px;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .wb-tab{flex:none;display:flex;align-items:baseline;gap:10px;min-height:46px;padding:8px 16px 6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--soft);cursor:pointer;color:var(--ink)}
 .wb-tab:hover{background:var(--card)}
@@ -25,14 +25,15 @@ body[data-view=workbook]{
 .wb-lv{color:var(--accent)}
 .wb-score{margin:0;font:700 24px/1.1 var(--hand);color:var(--accent)}
 .wb-score span{color:var(--muted)}
-.wb-cols{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) 128px;column-gap:14px;height:44px;align-items:end}
-.wb-cols span{grid-row:1;font:700 19px/1 var(--hand);color:var(--muted);white-space:nowrap;transform:rotate(-28deg);transform-origin:left bottom;justify-self:start;width:var(--tick);padding-left:12px}
+/* Column labels written at a slant, each starting at the left edge of its tick box, clear of the double rule above. */
+.wb-cols{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) var(--go);column-gap:14px;height:58px;align-items:end}
+.wb-cols span{grid-row:1;font:700 19px/1 var(--hand);color:var(--muted);white-space:nowrap;transform:rotate(-28deg);transform-origin:left bottom;justify-self:start;width:var(--tick);padding-left:0}
 .wb-cols span:nth-child(1){grid-column:3;margin-left:0}
 .wb-cols span:nth-child(2){grid-column:3;margin-left:calc(var(--tick) + 6px)}
 .wb-cols span:nth-child(3){grid-column:3;margin-left:calc(var(--tick)*2 + 12px)}
 
 .wb-list{list-style:none;margin:0;padding:0}
-.wb-row{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) 128px;grid-template-areas:"n main ticks go";column-gap:14px;align-items:center;min-height:60px;padding:7px 0;border-bottom:1px solid var(--line)}
+.wb-row{display:grid;grid-template-columns:var(--num) minmax(0,1fr) calc(var(--tick)*3 + 12px) var(--go);grid-template-areas:"n main ticks go";column-gap:14px;align-items:center;min-height:60px;padding:7px 0;border-bottom:1px solid var(--line)}
 .wb-n{grid-area:n;text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:4px}
 .wb-main{grid-area:main;padding-left:12px}
 .wb-t{display:block;width:100%;padding:4px 0;border:0;background:none;text-align:left;font-size:17px;line-height:1.4;cursor:pointer;color:var(--ink)}

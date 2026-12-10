@@ -31,7 +31,7 @@ body[data-view=transit]{
 .tr .hit{fill:rgba(0,0,0,0);pointer-events:all}
 .tr .st{cursor:pointer;outline:none;transition:opacity .2s}
 .tr .st.s3 .ring{fill:var(--c)}
-.tr .st.ex .ring{stroke-dasharray:3.2 2.4}
+.tr .st.ex .ring,.tr .ring.dash{stroke-dasharray:3.2 2.4}
 .tr .st.dim{opacity:.16}
 .tr .st:hover .hit,.tr .st.sel .hit{fill:color-mix(in srgb,var(--c) 22%,transparent)}
 .tr .st:focus-visible .hit{fill:none;stroke:var(--ink);stroke-width:2.5}
@@ -63,8 +63,6 @@ body[data-view=transit]{
 .tr .lvl .lhit{fill:rgba(0,0,0,0);pointer-events:all}
 .tr .lvl:focus-visible .lhit{stroke:var(--ink);stroke-width:2;rx:10px}
 .tr .lvl:hover .lvname{text-decoration:underline}
-.tr .lvl .lchev{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tr .pill .lchev{stroke:var(--ct)}
 .tr .hub{cursor:pointer;outline:none;transition:opacity .2s}
 .tr .hub.dim{opacity:.16}
 .tr .hubdot{fill:var(--c)}
@@ -104,7 +102,7 @@ body[data-view=transit]{
 .tr-line button:hover{background:var(--soft)}
 .tr-line .dot{flex:none;width:23px;height:23px;border:3px solid var(--c);border-radius:50%;background:var(--bg)}
 .tr-line .s1 .dot{background:radial-gradient(circle,var(--c) 0 3px,var(--bg) 3.6px)}
-.tr-line .s2 .dot{background:linear-gradient(to top,var(--c) 50%,var(--bg) 50%)}
+.tr-line .s2 .dot{background:linear-gradient(45deg,var(--c) 50%,var(--bg) 50%)}
 .tr-line .s3 .dot{background:var(--c)}
 .tr-line .ex .dot{border-style:dashed}
 .tr-line em{font-style:normal;font-size:13px;color:var(--muted)}

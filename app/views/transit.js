@@ -66,10 +66,10 @@
       segs += `<path class="${same ? `seg L${li[nodes[i].lvl]}` : 'seg xfer'}" d="${d}"/>`;
     }
     const hit = Math.max(R + 5, Math.min(sp / 2, narrow ? 30 : 18));
-    // Practiced fills the lower half of the ring, so it can't be mistaken for a full (fluent) station.
+    // Practiced fills half the ring, split on a slant (lower left), so it can't be mistaken for a full (fluent) station.
     const ri = R - (narrow ? 2.2 : 1.2);
     const core = s => s === 1 ? `<circle class="core" r="${(R * 0.36).toFixed(1)}"/>`
-      : s === 2 ? `<path class="core" d="M${-ri},0A${ri},${ri} 0 0 0 ${ri},0Z"/>` : '';
+      : s === 2 ? `<path class="core" transform="rotate(45)" d="M${-ri},0A${ri},${ri} 0 0 0 ${ri},0Z"/>` : '';
     nodes.forEach((nd, i) => {
       const { x, y } = pos[i], k = li[nd.lvl], lv = L.levels[k];
       const first = i === 0 || nodes[i - 1].lvl !== nd.lvl;
@@ -90,26 +90,26 @@
       }
       if (!first || nd.hub) return;
       // The level's label: a click folds the level into one dot (which then carries the level's name).
+      // No arrow here; the legend says how folding works, and the list headings below keep theirs.
       const act = `data-fold="${nd.lvl}" data-fk="lv-${nd.lvl}" tabindex="0" role="button" aria-expanded="true"
         aria-label="${esc(`${lv.id} ${lv.name}: fold into one dot`)}"`;
-      const chev = (cx, cy) => `<path class="lchev" transform="translate(${cx.toFixed(1)},${cy})" d="M-4,-2L0,2L4,-2"/>`;
       const r = R;
       if (narrow) {
-        // One pill holding the level, its name and a fold arrow, kept on screen, with a notch pointing at the line.
-        const by = y - r - 28, fixed = 28 + textW(lv.id, '800 17px Overpass') + 8 + 20;
+        // One pill holding the level and its name, kept on screen, with a notch pointing at the line.
+        const by = y - r - 28, fixed = 28 + textW(lv.id, '800 17px Overpass') + 8;
         const name = lv.name, w = fixed + textW(name, '700 16px Overpass');
         const left = Math.min(Math.max(x, w / 2 + 4), W - w / 2 - 4) - w / 2;
         labels += `<g class="pill lvl L${k}" ${act}><rect class="lhit" x="${left.toFixed(1)}" y="${by - 22}" width="${w.toFixed(1)}" height="44"/>
           <rect x="${left.toFixed(1)}" y="${by - 17}" width="${w.toFixed(1)}" height="34" rx="17"/>
           <path d="M${(x - 7).toFixed(1)},${by + 16}L${x.toFixed(1)},${by + 24}L${(x + 7).toFixed(1)},${by + 16}Z"/>
-          <text x="${(left + 14).toFixed(1)}" y="${by + 6}"><tspan class="bid">${lv.id}</tspan><tspan dx="8">${esc(name)}</tspan></text>${chev(left + w - 18, by)}</g>`;
+          <text x="${(left + 14).toFixed(1)}" y="${by + 6}"><tspan class="bid">${lv.id}</tspan><tspan dx="8">${esc(name)}</tspan></text></g>`;
       } else {
         const by = y - r - 24, name = lv.name;
-        const nameW = textW(name, '700 14px Overpass') + 22;      // the name and its fold arrow
+        const nameW = textW(name, '700 14px Overpass') + 4;
         const nx = x + 24 + nameW < W - 6 ? x + 24 : x - 24 - nameW;
         labels += `<g class="lvl L${k}" ${act}><rect class="lhit" x="${Math.min(x - 18, nx).toFixed(1)}" y="${by - 15}" width="${(nameW + 42).toFixed(1)}" height="30"/>
           <g class="badge" transform="translate(${x.toFixed(1)},${by})"><rect x="-18" y="-12" width="36" height="24" rx="12"/><text y="5">${lv.id}</text></g>
-          <text class="lvname" x="${nx.toFixed(1)}" y="${by + 5}">${esc(name)}</text>${chev(nx + nameW - 9, by)}</g>`;
+          <text class="lvname" x="${nx.toFixed(1)}" y="${by + 5}">${esc(name)}</text></g>`;
       }
     });
     let here = '';
@@ -188,9 +188,10 @@
             <div class="tr-legend" aria-hidden="true">
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/></svg>Not started</span>
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="core" r="2.6"/></svg>Learned</span>
-              <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><path class="core" d="M-5.6,0A5.6,5.6 0 0 0 5.6,0Z"/></svg>Practiced</span>
+              <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><path class="core" transform="rotate(45)" d="M-5.6,0A5.6,5.6 0 0 0 5.6,0Z"/></svg>Practiced</span>
               <span class="lg3"><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/></svg>Fluent</span>
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="duedot" cx="6" cy="-6" r="3.6"/></svg>Review due</span>
+              <span><svg viewBox="-10 -10 20 20"><circle class="ring dash" r="7"/></svg>Suggested topic</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="xch" r="11"/><circle class="ring" r="7"/></svg>Change for next level</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="hubdot" r="11"/><text class="hubn" y="4">A1</text></svg>Folded level: tap a level’s name to fold, the dot to open</span>
             </div>

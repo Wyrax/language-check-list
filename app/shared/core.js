@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.14.0';
+  GP.VERSION = '0.15.0';
   GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];

@@ -51,7 +51,7 @@ h1{margin:0;font:800 104px/.94 'Inter Tight',sans-serif;letter-spacing:-.025em}
     <p class="sub"><span id="flag"></span>English grammar, A0 to C1</p>
     <ul class="stages">
       <li><svg viewBox="-10 -10 20 20"><circle class="ring" r="8"/><circle class="core" r="3"/></svg>Learn</li>
-      <li><svg viewBox="-10 -10 20 20"><circle class="ring" r="8"/><path class="core" d="M-6.6,0A6.6,6.6 0 0 0 6.6,0Z"/></svg>Practise</li>
+      <li><svg viewBox="-10 -10 20 20"><circle class="ring" r="8"/><path class="core" transform="rotate(45)" d="M-6.6,0A6.6,6.6 0 0 0 6.6,0Z"/></svg>Practise</li>
       <li><svg viewBox="-10 -10 20 20"><circle class="ring full" r="8"/></svg>Use it fluently</li>
     </ul>
     <p class="claude">A lesson with Claude for every topic</p>
@@ -89,7 +89,7 @@ h1{margin:0;font:800 104px/.94 'Inter Tight',sans-serif;letter-spacing:-.025em}
       ${first ? `<circle class="xch" r="${R + 7}"/>` : ''}
       <circle class="ring" r="${R}" stroke="${c}" ${s === 3 ? `style="fill:${c}"` : ''}/>
       ${s === 1 ? `<circle r="${(R * 0.36).toFixed(1)}" fill="${c}"/>` : ''}
-      ${s === 2 ? `<path d="M-12.5,0A12.5,12.5 0 0 0 12.5,0Z" fill="${c}"/>` : ''}
+      ${s === 2 ? `<path transform="rotate(45)" d="M-12.5,0A12.5,12.5 0 0 0 12.5,0Z" fill="${c}"/>` : ''}
       ${due.has(i) ? `<circle class="due" cx="${R * 0.9}" cy="${-R * 0.9}" r="7"/>` : ''}</g>`;
     if (first) top += `<g class="badge" transform="translate(${p.x},${p.y - R - 36})"><rect x="-27" y="-17" width="54" height="34" rx="17" fill="${c}"/><text y="7" fill="${DARK_TEXT[p.lv] || '#fff'}">${LV[p.lv]}</text></g>`;
   });
