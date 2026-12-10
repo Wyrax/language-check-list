@@ -1,0 +1,10 @@
+# Personal to-do notes, kept out of the repo
+_todo/
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Personal Claude Code settings
+.claude/settings.local.json
