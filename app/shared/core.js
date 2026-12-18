@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.17.0';
+  GP.VERSION = '0.18.0';
   GP.RELEASED = '2026-12-10';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
@@ -99,6 +99,16 @@
     }
     return out.slice(0, 12);
   };
+  // Progress on a topic that a newer list replaced moves to its successor (the lang file's "moved"), unless the
+  // successor has progress of its own. The old entry stays in the saved data, unseen: nothing saved is thrown away,
+  // and a topic that returns under its old title finds its progress again.
+  const moveProg = (L, items) => {
+    let n = 0;
+    for (const [from, to] of Object.entries(L.moved || {})) {
+      if (items[from] && !items[to] && L.byId[to]) { items[to] = JSON.parse(JSON.stringify(items[from])); n++; }
+    }
+    return n > 0;
+  };
   const cleanSettings = v => {
     const o = {};
     if (!v || typeof v !== 'object') return o;
@@ -173,7 +183,11 @@
         if (snap.exists) {
           const d = snap.data();
           if (key === 'settings') Object.assign(S.settings, cleanSettings(d));
-          else S.prog[key.slice(9)] = cleanProg(d) || S.prog[key.slice(9)];
+          else {
+            const code = key.slice(9), L = GP.LANGS.find(l => l.code === code);
+            S.prog[code] = cleanProg(d) || S.prog[code];
+            if (L && moveProg(L, S.prog[code].items)) migrate.push(key);   // save the moved progress to the account
+          }
           lsSet(key, dataFor(key));
         } else if (hadLocal[key]) {
           migrate.push(key);       // progress made in this browser before the account copy existed
@@ -407,8 +421,8 @@
   GP.lessonUrl = (id, mode) => GP.ai().url(GP.promptFor(id, mode));
 
   GP.draftListPrompt = L =>
-    `Create a complete ${L.name} grammar checklist from A0 (absolute beginner) to C1 (advanced) for an adult learner. ` +
-    `Group it by CEFR level (A0, A1, A2, B1, B2, C1) with 12–26 topics per level, one line per topic, as a Markdown checklist ` +
+    `Create a complete ${L.name} grammar checklist from A0 (absolute beginner) to C2 (proficiency) for an adult learner. ` +
+    `Group it by CEFR level (A0, A1, A2, B1, B2, C1, C2) with 12–40 topics per level, one line per topic, as a Markdown checklist ` +
     `("- [ ] Topic (short clarification)"). Cover the grammar that is specific to ${L.name} (for example cases, aspect, ` +
     `word order, clitics) rather than translating an English list, and order topics within each level in a sensible learning sequence.`;
 
@@ -429,7 +443,7 @@
   GP.exportMd = () => {
     const L = GP.lang();
     const mark = ['[ ]', '[L]', '[P]', '⭐'];
-    const lines = [`# ${L.name} Grammar Checklist — A0 to C1`, '',
+    const lines = [`# ${L.name} Grammar Checklist — ${GP.range(L)}`, '',
       `Exported ${today()} from Grammar Path. ⭐ fluent · [P] practiced · [L] learned · [ ] not started`, ''];
     for (const lv of L.levels) {
       lines.push(`## ${lv.id} — ${lv.name}`, '');
@@ -453,6 +467,7 @@
     if (d.lang !== S.lang) return { ok: false, msg: `This backup is for ${GP.lang(d.lang).name}. Switch to that language first.` };
     const L = GP.lang(), items = {};
     let n = 0;
+    moveProg(L, d.items);      // a backup from before a list change still restores the replaced topics
     for (const [id, v] of Object.entries(d.items)) {
       if (!L.byId[id]) continue;
       const c = cleanItem(v);
@@ -473,6 +488,7 @@
       const local = cleanProg(lsGet(key));
       hadLocal[key] = !!local;
       S.prog[L.code] = local || { items: {} };   // someone new starts with a blank checklist
+      if (local && moveProg(L, local.items)) lsSet(key, local);
     }
     const r = parseHash() || (() => {
       const last = lsGet('last');

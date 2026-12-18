@@ -39,7 +39,16 @@
     let s = t.split(' (')[0];
     const c = s.indexOf(': ');
     if (c >= 8) s = s.slice(0, c);
+    // "Name — a long description" (many C1 and C2 topics): keep the name. A short tail, as in
+    // "Past Simple — irregular verbs", is part of the name.
+    const d = s.indexOf(' — ');
+    if (d > 0 && s.slice(0, d).split(' ').length >= 3 && s.length - d - 3 >= 25) s = s.slice(0, d);
     return s;
+  };
+  // The span of levels a language covers, as "A0 to C2"; languages without a list yet follow English.
+  GP.range = (L = GP.lang()) => {
+    const lv = (L.levels.length ? L : GP.LANGS[0]).levels;
+    return `${lv[0].id} to ${lv[lv.length - 1].id}`;
   };
 
   /* ---------- shared topic card ---------- */
@@ -112,7 +121,7 @@
   const emptyHtml = L => `<div class="empty">
     ${GP.flag(L.code, 'flag big', true)}
     <h2>The ${L.name} checklist is coming soon</h2>
-    <p>${L.nativeName} topics will appear here, grouped from A0 to C1 like the English list. Progress in your other languages stays as it is.</p>
+    <p>${L.nativeName} topics will appear here, grouped from ${GP.range()} like the English list. Progress in your other languages stays as it is.</p>
     <a class="btn primary" href="${esc(GP.chatUrl(GP.draftListPrompt(L)))}" target="_blank" rel="noopener">Draft ${/^[AEIOU]/.test(L.name) ? 'an' : 'a'} ${L.name} list with Claude ${icon('ext')}</a>
   </div>`;
 
@@ -153,8 +162,8 @@
     $('#tabs').innerHTML = GP.VIEWS.map(v => `<button role="tab" class="tab${v.id === S.view ? ' on' : ''}" data-act="view" data-v="${v.id}" data-fk="tab-${v.id}" aria-selected="${v.id === S.view}">${icon(v.id)}<span>${v.label}</span></button>`).join('');
 
     $('#tagline').textContent = empty
-      ? `${L.name} grammar from A0 to C1. The topic list is on its way.`
-      : `${L.name} grammar from A0 to C1: learn each topic, practise it, then use it fluently. ${GP.inPage() ? 'Claude teaches each lesson right here.' : `Lessons open in ${GP.ai().name}.`}`;
+      ? `${L.name} grammar from ${GP.range(L)}. The topic list is on its way.`
+      : `${L.name} grammar from ${GP.range(L)}: learn each topic, practise it, then use it fluently. ${GP.inPage() ? 'Claude teaches each lesson right here.' : `Lessons open in ${GP.ai().name}.`}`;
     $('#lessonNote').textContent = GP.inPage()
       ? 'Lesson buttons start a lesson with Claude right in this page. The copy button next to each one copies the lesson prompt for a Claude chat.'
       : GP.ai().paste
@@ -316,7 +325,7 @@
         <small>The tutor points out mistakes typical for its speakers, and translation exercises use only this language. Leave it empty for no translation exercises.</small></label>
       <label class="fld"><span>Topics I enjoy</span><input data-set="interests" value="${esc(s.interests)}" placeholder="for example travel, football, cooking" autocomplete="off">
         <small>Used for example sentences.</small></label>
-      <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show suggested topics (common gaps the original list doesn’t cover)</label>
+      <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show suggested topics (the list’s “Additional topics to consider”)</label>
       <datalist id="langlist">${langs.map(l => `<option value="${l}">`).join('')}</datalist>
       <div class="dlg-foot"><button class="btn primary" data-act="close-dlg">Done</button></div>`, 'settings');
   }

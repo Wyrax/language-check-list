@@ -11,8 +11,9 @@ GP.slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
 
 /* levels: [{id:'A0', name:'Absolute Beginner', topics:[[title, symbol]], extras:[[title, symbol]]}]
-   Ids come from the title, so inserting a topic later does not shift anyone's progress. */
-GP.defineLang = (code, levels) => {
+   Ids come from the title, so inserting a topic later does not shift anyone's progress.
+   moved: {oldId: newId} for topics a newer list replaced; their saved progress moves to the new id. */
+GP.defineLang = (code, levels, { moved = {} } = {}) => {
   const L = GP.LANGS.find(l => l.code === code);
   if (!L) return;
   const seen = new Set();
@@ -34,4 +35,5 @@ GP.defineLang = (code, levels) => {
   }));
   L.topics = L.levels.flatMap(l => l.topics);
   L.byId = Object.fromEntries(L.topics.map(t => [t.id, t]));
+  L.moved = moved;
 };

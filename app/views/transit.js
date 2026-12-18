@@ -1,4 +1,4 @@
-/* Design 2 — Transit map: the whole A0→C1 route as one metro line, a station per topic. */
+/* Design 2 — Transit map: the whole A0→C2 route as one metro line, a station per topic. */
 {
   const GP = window.GP, S = GP.state, esc = GP.esc;
   let root, map, svg, tip, card, lines, ro, lastW = 0, layout = null;
@@ -195,7 +195,7 @@
               <span><svg viewBox="-12 -12 24 24"><circle class="xch" r="11"/><circle class="ring" r="7"/></svg>Change for next level</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="hubdot" r="11"/><text class="hubn" y="4">A1</text></svg>Folded level: tap a level’s name to fold, the dot to open</span>
             </div>
-            <div class="tr-map"><svg role="group" aria-label="Route map from A0 to C1"></svg><div class="tr-tip" hidden></div></div>
+            <div class="tr-map"><svg role="group" aria-label="Route map from ${GP.range()}"></svg><div class="tr-tip" hidden></div></div>
           </div>
           <aside class="tr-card" aria-live="polite"></aside>
           <div class="tr-scrim" data-act="close-sel" hidden></div>

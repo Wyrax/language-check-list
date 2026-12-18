@@ -1,5 +1,5 @@
 /* VOICE: wayfinding: clear, confident, a little celebratory at each station.
-   IDEA: a metro network diagram. The route runs A0→C1 as one line, coloured by level, a station per topic.
+   IDEA: a metro network diagram. The route runs A0→C2 as one line, coloured by level, a station per topic.
    PICTURE: the snaking route map, stations filling as stages are reached, a pulsing "You are here".
    COLOUR and TYPE: white ground, black ink, six line colours (yellow, orange, magenta, blue, green, purple); Overpass for signage.
    LAYOUT: map with a sticky station card beside it, every line listed below; card becomes a bottom sheet under 900px. */
@@ -10,10 +10,12 @@ body[data-view=transit]{
   --s1:light-dark(#c9ced5,#3a4049);--s2:light-dark(#7b8491,#7d8794);--s3:light-dark(#111418,#f1f3f5);
   --l0:light-dark(#f2b705,#ffcb2f);--l1:light-dark(#ef6c2e,#ff8a50);--l2:light-dark(#d6246e,#ff4f93);
   --l3:light-dark(#1f6fd1,#4f95ff);--l4:light-dark(#0f9d6b,#2fc58c);--l5:light-dark(#7048c6,#9a79ff);
+  --l6:light-dark(#8a5a2b,#d29a5e);
   --font:'Overpass',system-ui,sans-serif;--display:'Overpass',system-ui,sans-serif;
 }
 .tr .L0{--c:var(--l0);--ct:#16130a}.tr .L1{--c:var(--l1);--ct:#fff}.tr .L2{--c:var(--l2);--ct:#fff}
 .tr .L3{--c:var(--l3);--ct:#fff}.tr .L4{--c:var(--l4);--ct:#fff}.tr .L5{--c:var(--l5);--ct:#fff}
+.tr .L6{--c:var(--l6);--ct:light-dark(#fff,#1d140b)}
 .tr-wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"map card" "lines card";gap:18px 32px;align-items:start;padding-block:22px 44px}
 .tr-mapcol{grid-area:map}
 .tr-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:6px;font-size:13px;color:var(--muted);--c:var(--ink)}
