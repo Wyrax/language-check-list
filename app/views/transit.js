@@ -165,7 +165,12 @@
 
   function renderLines(st) {
     const L = GP.lang(), sel = S.sel.transit, filtering = GP.filtering();
-    lines.innerHTML = `<h2 class="tr-h">All lines</h2><div class="tr-grid">${L.levels.map((lv, i) => {
+    // The whole list can be collapsed to its heading. Saved with the learner's settings, so it is theirs on every device.
+    const shown = L.levels.map(lv => lv.topics.filter(GP.visible).length).filter(Boolean), hide = S.settings.hideLines;
+    const title = `<h2 class="tr-h"><button type="button" class="tr-fold tr-all" data-lines data-fk="all-lines" aria-expanded="${!hide}" title="${hide ? 'Show the list' : 'Hide the list'}">
+        <span class="tr-lname">All lines</span><small>${shown.length} lines, ${shown.reduce((a, n) => a + n, 0)} stations</small>${GP.ui.icon('chev', 'ic tr-chev')}</button></h2>`;
+    if (hide) { lines.innerHTML = title; return; }
+    lines.innerHTML = `${title}<div class="tr-grid">${L.levels.map((lv, i) => {
       const b = st.byLevel[i], fold = isFolded(lv.id);
       const list = lv.topics.filter(GP.visible);
       if (!list.length) return '';    // nothing on show (C2 while bonus topics are hidden)
@@ -224,6 +229,7 @@
       root.addEventListener('click', e => {
         const f = e.target.closest('[data-fold]');
         if (f) toggleFold(f.dataset.fold);
+        else if (e.target.closest('[data-lines]')) GP.setSetting('hideLines', !S.settings.hideLines);
       });
       svg.addEventListener('keydown', e => {
         const g = e.target.closest('.st, [data-fold]');

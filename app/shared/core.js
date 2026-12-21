@@ -4,7 +4,7 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.31.0';
+  GP.VERSION = '0.32.0';
   GP.RELEASED = '2026-12-22';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
@@ -46,7 +46,7 @@
     lang: 'en',
     view: 'workbook',
     // Bonus topics start hidden; extrasSet records that the learner chose to show or hide them.
-    settings: { explainIn: 'English', native: '', interests: '', showExtras: false, extrasSet: false, ai: 'claude', langs: [], goal: 4 },
+    settings: { explainIn: 'English', native: '', interests: '', showExtras: false, extrasSet: false, ai: 'claude', langs: [], goal: 4, hideLines: false },
     prog: {},                                   // code -> { items: { id: {s, at, rev, box, note} } }
     sel: { workbook: null, transit: null, tiles: null },
     filter: { q: '', status: 'all' },
@@ -131,6 +131,7 @@
     if (typeof v.showExtras === 'boolean' && v.extrasSet === true) { o.showExtras = v.showExtras; o.extrasSet = true; }
     if (Object.hasOwn(GP.AIS, v.ai)) o.ai = v.ai;
     if ([3, 4, 5].includes(Number(v.goal))) o.goal = Number(v.goal);
+    if (typeof v.hideLines === 'boolean') o.hideLines = v.hideLines;   // Transit map: the "All lines" list is collapsed
     // Settings saved before the list existed keep their language in it.
     if (Array.isArray(v.langs) || typeof v.explainIn === 'string') o.langs = cleanLangs(v.langs, v.explainIn);
     return o;
