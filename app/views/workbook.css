@@ -11,7 +11,7 @@ body[data-view=workbook]{
   --hl:light-dark(#fff06a,#575419);--pen:light-dark(#d1303d,#ff7b84);--margin:light-dark(#f3aeb5,#5c2b33);
   --font:'Atkinson Hyperlegible',system-ui,sans-serif;--display:'Atkinson Hyperlegible',system-ui,sans-serif;--hand:'Caveat',cursive;
 }
-.wb{--num:44px;--tick:44px;--go:156px;padding-bottom:40px}
+.wb{--num:44px;--tick:44px;--go:148px;padding-bottom:40px}
 .wb-tabs{display:flex;gap:6px;overflow-x:auto;padding-top:22px;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .wb-tab{flex:none;display:flex;align-items:baseline;gap:10px;min-height:46px;padding:8px 16px 6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--soft);cursor:pointer;color:var(--ink)}
 .wb-tab:hover{background:var(--card)}
@@ -52,7 +52,8 @@ body[data-view=workbook]{
 .wb-tick.on path{stroke-dashoffset:0;opacity:1}
 .wb-tick.draw path{animation:wbdraw .38s ease-out both}
 @keyframes wbdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.wb-go{grid-area:go;justify-self:end;display:inline-flex;background:none;cursor:pointer;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:99px;color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+/* One width for every lesson button, set by the longest label ("Fluency check"). */
+.wb-go{grid-area:go;justify-self:end;width:min(100%,var(--go));justify-content:center;display:inline-flex;background:none;cursor:pointer;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:99px;color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
 .wb-go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .wb-go .ic{width:15px;height:15px}
 .wb-card{position:relative;padding:6px 0 22px calc(var(--num) + 26px);border-bottom:1px solid var(--line)}
@@ -70,8 +71,11 @@ body[data-view=workbook]{
   .wb-row{grid-template-columns:var(--num) auto minmax(0,1fr);grid-template-areas:"n main main" ". ticks go";row-gap:6px;padding:10px 0}
   .wb-main{padding-left:10px}
   .wb-ticks{padding-left:10px}
-  .wb-go{justify-self:end}
+  .wb-go{width:min(100% + 6px,var(--go));padding:0 4px}
   .wb-card{padding-left:0}
   .wb-card .tc{padding:14px}
   .wb-none{padding-left:0}
+}
+@media (max-width:374px){
+  .wb-go{font-size:13px;gap:4px}
 }
