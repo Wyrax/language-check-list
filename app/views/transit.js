@@ -119,6 +119,7 @@
         const { x, y } = pos[i], r = nodes[i].hub ? HR : R;
         const hw = narrow ? 60 : 50, hh = narrow ? 15 : 12;
         const lx = Math.min(Math.max(x, hw + 6), W - hw - 6);
+        layout.here = { i, bottom: r + (narrow ? 24 : 21) + hh };   // the tooltip goes under this tag
         here = `<g class="here" transform="translate(${x.toFixed(1)},${y})"><circle class="pulse" r="${(r + 3).toFixed(1)}"/></g>
           <g class="herelab" transform="translate(${lx.toFixed(1)},${(y + r + (narrow ? 24 : 21)).toFixed(1)})"><rect x="${-hw}" y="${-hh}" width="${hw * 2}" height="${hh * 2}" rx="${narrow ? 8 : 6}"/><text y="${narrow ? 6 : 5}">You are here</text></g>`;
       }
@@ -129,8 +130,10 @@
     tip.hidden = true;
   }
 
+  // Shown under the station: the level labels sit above, and must stay readable and clickable. For the same reason
+  // it goes away as soon as the pointer is off the station, so it can't linger over a label in the next row.
   function showTip(g) {
-    if (!layout || !g) return;
+    if (!layout || !g) { if (tip) tip.hidden = true; return; }
     const i = +g.dataset.i, nd = layout.nodes[i], p = layout.pos[i];
     if (!nd || !p) return;
     if (nd.hub) {
@@ -143,7 +146,8 @@
     tip.hidden = false;
     const w = tip.offsetWidth, W = map.clientWidth;
     tip.style.left = Math.min(Math.max(p.x - w / 2, 4), W - w - 4) + 'px';
-    tip.style.top = (p.y - (nd.hub ? layout.HR : layout.R) - 12) + 'px';
+    const below = layout.here && layout.here.i === i ? layout.here.bottom + 6 : (nd.hub ? layout.HR : layout.R) + 12;
+    tip.style.top = (p.y + below) + 'px';
   }
 
   function renderCard(st) {
@@ -214,8 +218,9 @@
       if (document.fonts) document.fonts.ready.then(() => { if (map) draw(); });
       svg.addEventListener('pointerover', e => showTip(e.target.closest('.st, .hub')));
       svg.addEventListener('pointerleave', () => { tip.hidden = true; });
-      svg.addEventListener('focusin', e => showTip(e.target.closest('.st, .hub')));
-      svg.addEventListener('focusout', () => { tip.hidden = true; });
+      // On the map's box, not the svg: Chrome makes an svg with focus listeners focusable, so a click framed the map.
+      map.addEventListener('focusin', e => showTip(e.target.closest('.st, .hub')));
+      map.addEventListener('focusout', () => { tip.hidden = true; });
       root.addEventListener('click', e => {
         const f = e.target.closest('[data-fold]');
         if (f) toggleFold(f.dataset.fold);

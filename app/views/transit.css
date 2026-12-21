@@ -45,7 +45,7 @@ body[data-view=transit]{
 @keyframes trpulse{from{transform:scale(1);opacity:.85}to{transform:scale(2.5);opacity:0}}
 .tr .herelab rect{fill:var(--ink)}
 .tr .herelab text{fill:var(--bg);font:700 13px var(--display);text-anchor:middle}
-.tr-tip{position:absolute;z-index:3;transform:translateY(-100%);display:grid;max-width:280px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;pointer-events:none;box-shadow:0 8px 24px -10px rgb(0 0 0/.5)}
+.tr-tip{position:absolute;z-index:3;display:grid;max-width:280px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;pointer-events:none;box-shadow:0 8px 24px -10px rgb(0 0 0/.5)}
 .tr-tip span{font-size:13px;opacity:.75}
 /* Phones (map under 560px wide, set in transit.js): everything on the map about twice as large. */
 .tr.big .tr-legend{gap:8px 20px;margin-bottom:14px;font-size:15px}
