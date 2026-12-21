@@ -164,6 +164,7 @@
     lines.innerHTML = `<h2 class="tr-h">All lines</h2><div class="tr-grid">${L.levels.map((lv, i) => {
       const b = st.byLevel[i], fold = isFolded(lv.id);
       const list = lv.topics.filter(GP.visible);
+      if (!list.length) return '';    // nothing on show (C2 while bonus topics are hidden)
       // The heading folds the line into one dot, or shows its stations again; so does the folded dot.
       const head = `<h3><button type="button" class="tr-fold" data-fold="${lv.id}" data-fk="lf-${lv.id}" aria-expanded="${!fold}"
           title="${fold ? 'Show its stations' : 'Fold into one dot'}"><span class="tr-badge L${i}">${lv.id}</span><span class="tr-lname">${esc(lv.name)}</span>
@@ -173,7 +174,7 @@
         : `<ol>${list.map(t => {
           const it = GP.item(t.id), s = it.s | 0, du = GP.due(it);
           return `<li class="s${s}${filtering && !GP.matches(t) ? ' dim' : ''}${sel === t.id ? ' sel' : ''}${t.extra ? ' ex' : ''}">
-            <button data-act="open" data-id="${t.id}" data-fk="ls-${t.id}"><i class="dot"></i><span>${esc(GP.short(t.t))}${t.extra ? ' <em>suggested</em>' : ''}</span>${du && du.due ? '<b class="tr-due">review</b>' : ''}</button></li>`;
+            <button data-act="open" data-id="${t.id}" data-fk="ls-${t.id}"><i class="dot"></i><span>${esc(GP.short(t.t))}${t.extra ? ' <em>bonus</em>' : ''}</span>${du && du.due ? '<b class="tr-due">review</b>' : ''}</button></li>`;
         }).join('')}</ol>`;
       return `<section class="tr-line L${i}${fold ? ' folded' : ''}">${head}${body}</section>`;
     }).join('')}</div>`;
@@ -191,7 +192,7 @@
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><path class="core" transform="rotate(45)" d="M-5.6,0A5.6,5.6 0 0 0 5.6,0Z"/></svg>Practiced</span>
               <span class="lg3"><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/></svg>Fluent</span>
               <span><svg viewBox="-10 -10 20 20"><circle class="ring" r="7"/><circle class="duedot" cx="6" cy="-6" r="3.6"/></svg>Review due</span>
-              <span><svg viewBox="-10 -10 20 20"><circle class="ring dash" r="7"/></svg>Suggested topic</span>
+              <span><svg viewBox="-10 -10 20 20"><circle class="ring dash" r="7"/></svg>Bonus topic</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="xch" r="11"/><circle class="ring" r="7"/></svg>Change for next level</span>
               <span><svg viewBox="-12 -12 24 24"><circle class="hubdot" r="11"/><text class="hubn" y="4">A1</text></svg>Folded level: tap a level’s name to fold, the dot to open</span>
             </div>

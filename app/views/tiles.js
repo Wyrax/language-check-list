@@ -7,7 +7,7 @@
   function tile(t, filtering) {
     const it = GP.item(t.id), s = it.s | 0, du = GP.due(it);
     const cls = `tile s${s}${t.extra ? ' ex' : ''}${du && du.due ? ' due' : ''}${filtering && !GP.matches(t) ? ' dim' : ''}${S.sel.tiles === t.id ? ' sel' : ''}`;
-    const label = `${t.n}. ${t.t}. ${GP.STAGES[s]}${du && du.due ? ', review due' : ''}${t.extra ? ', suggested topic' : ''}`;
+    const label = `${t.n}. ${t.t}. ${GP.STAGES[s]}${du && du.due ? ', review due' : ''}${t.extra ? ', bonus topic' : ''}`;
     return `<button class="${cls}" data-act="open" data-id="${t.id}" data-fk="t-${t.id}" data-anchor="${t.id}" aria-label="${esc(label)}">
       <span class="t-n">${t.n}</span><span class="t-st">${LETTER[s]}</span>
       <span class="t-sym">${esc(t.sym)}</span><span class="t-name">${esc(GP.short(t.t))}</span></button>`;
@@ -45,7 +45,7 @@
         </div>
         <div class="pt-ramp" aria-hidden="true">
           ${GP.STAGES.map((n, k) => `<span><i class="sw s${k}"></i>${n}</span>`).join('')}
-          <span><i class="sw ex"></i>Suggested topic</span>
+          <span><i class="sw ex"></i>Bonus topic</span>
           <span><i class="sw duek"></i>Review due</span>
         </div>`;
     },
@@ -55,6 +55,7 @@
       const L = GP.lang(), filtering = GP.filtering();
       table.innerHTML = L.levels.map((lv, i) => {
         const b = st.byLevel[i];
+        if (!b.total) return '';      // nothing on show (C2 while bonus topics are hidden)
         const pct = Math.round(b.score * 100);
         return `<section class="pt-row">
           <header class="pt-lv"><b>${lv.id}</b><span>${esc(lv.name)}</span>

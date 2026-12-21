@@ -1,6 +1,6 @@
 /* English grammar A0–C2. Source: _source/english_grammar_checklist_A0-C2.md
-   "topics" are the main list; "extras" are the source's "Additional topics to consider" (shown as Suggested).
-   C2 has no main list in the source, only additional topics, so they are its topics here.
+   "topics" are the main list; "extras" are the source's "Additional topics to consider" (shown as Bonus topics).
+   C2 has no main list in the source, only additional topics, so every C2 topic is a Bonus topic.
    Ids come from level + title: a topic keeps its progress as long as its title stays the same. */
 GP.defineLang('en', [
   {
@@ -227,7 +227,8 @@ GP.defineLang('en', [
   },
   {
     id: 'C2', name: 'Proficiency',
-    topics: [
+    topics: [],
+    extras: [
       ['Advanced inversion and negative structures — restrictive and negative adverbials, stylistic inversion and complex inversion patterns', 'Ivn'],
       ['Advanced subjunctive and mandative constructions — formal subjunctive, putative should, hypothetical and formulaic expressions', 'Sjm'],
       ['Complex conditional structures — inverted conditionals, implied conditions, remote and counterfactual meanings', 'Cxc'],
@@ -271,7 +272,7 @@ GP.defineLang('en', [
     ],
   },
 ], {
-  // Progress on the suggested topics of earlier versions moves to the topic that replaced each one.
+  // Progress on the bonus (then "suggested") topics of earlier versions moves to the topic that replaced each one.
   moved: {
     'a1-present-simple-vs-present-continuous-contrast': 'a1-present-simple-vs-present-continuous-basic-contr',
     'a1-ordinal-numbers-and-dates-first-second-on-5th-ma': 'a0-basic-ordinal-numbers-first-second-third',

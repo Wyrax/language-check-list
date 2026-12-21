@@ -72,15 +72,24 @@
     const modes = Object.entries(GP.MODES).map(([m, info]) => `<li class="tc-mode${m === primary ? ' primary' : ''}">
       ${ui.lesson(id, m, { cls: 'tc-go', fk: `ln-${id}-${m}` }, `<b>${info.label}${m === primary ? ' <em>suggested</em>' : ''}</b><span>${info.hint}</span>${ui.lessonIcon('ic tc-ext')}`)}
       <button class="tc-copy" data-act="copy" data-id="${id}" data-mode="${m}" data-fk="cp-${id}-${m}" title="Copy prompt" aria-label="Copy the ${info.label} prompt">${icon('copy')}</button></li>`).join('');
+    // The last grade from each graded lesson; set by the in-page chat, or picked here after a chat elsewhere.
+    const goal = GP.goal();
+    const grades = GP.GRADED.map(m => {
+      const x = it.g && it.g[m], lab = GP.MODES[m].label;
+      return `<label class="tc-grade${x && x.n >= goal ? ' ok' : ''}"${x && x.at ? ` title="Graded ${GP.fmtDate(x.at)}"` : ''}><span>${lab}</span>
+        <select data-grade="${id}" data-mode="${m}" data-fk="gr-${id}-${m}" aria-label="${lab} grade, 1 to 5"><option value="0">–</option>${
+          [1, 2, 3, 4, 5].map(n => `<option value="${n}"${x && x.n === n ? ' selected' : ''}>${n}/5</option>`).join('')}</select></label>`;
+    }).join('');
     const quiz = S.sampleOk
       ? `<button class="btn tc-quiz" data-act="quiz" data-id="${id}" data-fk="qz-${id}">Quick quiz · 5 questions in this page</button>` : '';
     return `<div class="tc">
-      <div class="tc-head"><span class="tc-lvl">${t.lvl}</span>${t.extra ? '<span class="chip">Suggested</span>' : ''}<h3>${esc(t.t)}</h3></div>
+      <div class="tc-head"><span class="tc-lvl">${t.lvl}</span>${t.extra ? '<span class="chip">Bonus</span>' : ''}<h3>${esc(t.t)}</h3></div>
       <div class="tc-stages" role="group" aria-label="Stage">${stages}</div>
       ${dates ? `<p class="tc-dates">${dates}</p>` : ''}
       ${review}
       <p class="tc-label">Learn with ${GP.ai().name}</p>
       <ul class="tc-modes">${modes}</ul>
+      <div class="tc-grades"><p class="tc-label">Your grades <span>goal ${goal}/5</span></p><div>${grades}</div></div>
       ${quiz}
       <label class="tc-note"><span class="tc-label">Notes</span>
         <textarea data-note="${id}" data-fk="note-${id}" rows="3" placeholder="Own examples, rules of thumb, mistakes to watch…">${esc(it.note || '')}</textarea></label>
@@ -285,7 +294,7 @@
       `<option value="${esc(l)}"${!adding && l.toLowerCase() === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
     return `<label for="exSel"><span>Explain lessons in</span></label>
       <div class="ex-pick"><select id="exSel">${opts}<option value="__add"${adding ? ' selected' : ''}>Add a language…</option></select>
-        ${!adding && cur !== 'english' ? '<button type="button" class="btn sm ghost" data-act="ex-remove">Remove from list</button>' : ''}</div>
+        ${!adding && !GP.BASE_LANGS.some(l => l.toLowerCase() === cur) ? '<button type="button" class="btn sm ghost" data-act="ex-remove">Remove from list</button>' : ''}</div>
       ${adding ? `<div class="ex-add"><input id="exNew" list="langlist" maxlength="40" placeholder="Language name" autocomplete="off" aria-label="Language to add">
         <button type="button" class="btn sm" data-act="ex-add">Add</button><button type="button" class="btn sm ghost" data-act="ex-cancel">Cancel</button></div>` : ''}
       <small id="exMsg" role="status"${bad ? ' class="bad"' : ''}>${esc(msg || 'Examples stay in the language you are learning. Languages you add stay in this list.')}</small>`;
@@ -306,6 +315,14 @@
     $('#exNew').value = keep;
   }
 
+  // The "Claude in this page" line in Settings; it updates while Settings is open (the check can finish later).
+  function chatStatusHtml() {
+    const c = GP.chatStatus(), label = c.ok ? 'Available' : c.why === 'checking' ? 'Checking' : 'Not available';
+    return `<b class="${c.ok ? 'ok' : c.why === 'checking' ? '' : 'off'}">Claude in this page: ${label}</b> ${esc(c.text)}`
+      + (c.ok || c.why === 'checking' ? '' : ` <code>${esc(c.why)}</code>`);
+  }
+  GP.on(() => { const el = document.getElementById('aiStatus'); if (el) el.innerHTML = chatStatusHtml(); });
+
   function openSettings() {
     const s = S.settings;
     const langs = ['English', 'Croatian', 'Albanian', 'Ukrainian', 'Polish', 'German', 'Spanish', 'French', 'Italian', 'Serbian', 'Bosnian', 'Macedonian', 'Turkish', 'Russian'];
@@ -318,14 +335,19 @@
           <div data-ai="chatgpt"><dt>ChatGPT</dt><dd>Opens ChatGPT in a new tab with the lesson prompt filled in. The prompt is also copied, so you can paste it if the box comes up empty.</dd></div>
           <div data-ai="gemini"><dt>Gemini</dt><dd>Gemini can’t be opened with a prompt filled in, so the lesson prompt is copied and Gemini opens in a new tab: paste it there to start (Ctrl+V or ⌘V, or long-press and Paste on a phone).</dd></div>
         </dl>
+        <p class="ai-status" id="aiStatus" role="status">${chatStatusHtml()}</p>
         <small>With ChatGPT or Gemini, come back here to tick Learned, Practiced or Fluent. Quick quizzes always run with Claude, in this page. In the Claude apps, opening another site may ask you to confirm first.</small>
+      </fieldset>
+      <fieldset class="ai-pick"><legend>Grade I’m aiming for</legend>
+        <div class="ai-seg">${[3, 4, 5].map(n => `<label><input type="radio" name="goal" data-set="goal" value="${n}" ${GP.goal() === n ? 'checked' : ''}>${n}/5</label>`).join('')}</div>
+        <small>Practice and Fluency check end with a grade from 1 to 5, where 5 is best. Lessons tell you when you reach this grade, so you can mark a topic Practiced or Fluent without aiming for a perfect score.</small>
       </fieldset>
       <div class="fld" id="exFld">${exPickHtml()}</div>
       <label class="fld"><span>My native language</span><input data-set="native" value="${esc(s.native)}" placeholder="for example Spanish" autocomplete="off">
         <small>The tutor points out mistakes typical for its speakers, and translation exercises use only this language. Leave it empty for no translation exercises.</small></label>
       <label class="fld"><span>Topics I enjoy</span><input data-set="interests" value="${esc(s.interests)}" placeholder="for example travel, football, cooking" autocomplete="off">
         <small>Used for example sentences.</small></label>
-      <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show suggested topics (the list’s “Additional topics to consider”)</label>
+      <label class="chk"><input type="checkbox" data-set="showExtras" ${s.showExtras ? 'checked' : ''}> Show bonus topics (the list’s “Additional topics to consider”)</label>
       <datalist id="langlist">${langs.map(l => `<option value="${l}">`).join('')}</datalist>
       <div class="dlg-foot"><button class="btn primary" data-act="close-dlg">Done</button></div>`, 'settings');
   }
@@ -387,7 +409,7 @@
     } catch (e) {
       if (quiz !== mine || (e && e.code === 'cancelled')) return;
       const code = e && e.code;
-      if (HIDE.includes(code)) { S.sampleOk = false; GP.emit(); }
+      if (HIDE.includes(code)) { S.sampleOk = false; S.sampleWhy = code; GP.emit(); }
       let msg = HIDE.includes(code) ? 'Claude isn’t available to this page, so the quiz is turned off. The lesson links still work.'
         : QUIZ_ERR[code] || 'Couldn’t get a quiz this time.';
       if (code === 'rate_limited' && e.reason === 'usage_limit') msg = 'You’ve reached your Claude usage limit for now.';
@@ -494,6 +516,8 @@
     if (r) {
       L.turns.push({ role: 'assistant', content: r.text });
       if (r.truncated) L.cut.add(L.turns.length - 1);
+      const n = GP.GRADED.includes(L.mode) ? GP.gradeIn(r.text) : 0;
+      if (n) { L.grade = n; GP.setGrade(L.id, L.mode, n); }
     } else {
       const code = err.code;
       if (err.text && code !== 'refused') { L.turns.push({ role: 'assistant', content: err.text }); L.cut.add(L.turns.length - 1); }
@@ -502,7 +526,7 @@
           : LS_ERR[code] || LS_ERR.upstream_error;
         if (code === 'rate_limited' && err.reason === 'usage_limit') msg = 'You’ve reached your Claude usage limit for now.';
         L.err = { code, msg };
-        if (HIDE.includes(code)) { S.sampleOk = false; GP.emit(); }
+        if (HIDE.includes(code)) { S.sampleOk = false; S.sampleWhy = code; GP.emit(); }
       }
     }
     if (lesson === L) paintLesson(true);
@@ -545,16 +569,18 @@
     const L = lesson, foot = $('#lsFoot');
     if (!L || !foot) return;
     const it = GP.item(L.id), s = it.s | 0, target = LS_TARGET[L.mode], d = GP.due(it);
+    const g = L.grade || 0, goal = GP.goal(), met = g >= goal;
+    const grade = g ? `<span class="ls-grade${met ? ' ok' : ''}"><b>Grade ${g}/5</b> ${met ? `your goal of ${goal} reached` : `your goal is ${goal}`}</span>` : '';
     let mark = '';
     if (L.mode === 'review') {
       if (d && d.due) mark = `<button class="btn sm" data-act="review" data-ok="1" data-id="${L.id}">Still solid</button>
         <button class="btn sm" data-act="review" data-ok="0" data-id="${L.id}">Needs work</button>`;
     } else if (s < target) {
-      mark = `<button class="btn sm" data-act="ls-mark">${icon('check')} Mark as ${GP.STAGES[target]}</button>`;
+      mark = `<button class="btn sm${g && met ? ' primary' : ''}" data-act="ls-mark">${icon('check')} Mark as ${GP.STAGES[target]}</button>`;
     } else {
       mark = `<span class="ls-done">${icon('check')} ${GP.STAGES[s]}</span>`;
     }
-    foot.innerHTML = `${mark}<span class="ls-gap"></span>
+    foot.innerHTML = `${grade}${mark}<span class="ls-gap"></span>
       <button class="btn sm ghost" data-act="ls-restart">${L.askRestart ? 'Click again to start over' : 'Start over'}</button>
       <a class="btn sm ghost" href="${esc(GP.lessonUrl(L.id, L.mode))}" target="_blank" rel="noopener">Open in Claude chat ${icon('ext')}</a>`;
   }
@@ -702,7 +728,7 @@
           break;
         }
         if (L.ctl) L.ctl.abort();
-        Object.assign(L, { turns: [], cut: new Set(), live: '', busy: false, ctl: null, err: null, gen: L.gen + 1, askRestart: false });
+        Object.assign(L, { turns: [], cut: new Set(), live: '', busy: false, ctl: null, err: null, gen: L.gen + 1, askRestart: false, grade: 0 });
         sendLesson();
       } break;
       case 'quiz': startQuiz(id); break;
@@ -742,12 +768,13 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.matches('[data-note]')) GP.setNote(t.dataset.note, t.value);
-    else if (t.matches('[data-set]') && t.type !== 'checkbox') GP.setSetting(t.dataset.set, t.value);
+    else if (t.matches('[data-set]') && t.type !== 'checkbox') GP.setSetting(t.dataset.set, t.dataset.set === 'goal' ? Number(t.value) : t.value);
     else if (t.id === 'q') GP.setFilter('q', t.value);
   });
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-set]') && t.type === 'checkbox') GP.setSetting(t.dataset.set, t.checked);
+    else if (t.matches('[data-grade]')) GP.setGrade(t.dataset.grade, t.dataset.mode, Number(t.value));
     else if (t.id === 'status') GP.setFilter('status', t.value);
     else if (t.id === 'extras') GP.setSetting('showExtras', t.checked);
     else if (t.id === 'exSel') {

@@ -133,6 +133,11 @@ body.is-empty .today,body.is-empty .filters,body.is-empty .overall{display:none}
 .tc-copy{flex:none;width:46px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .tc-copy:hover{color:var(--ink);background:var(--soft)}
 .tc-quiz{width:100%}
+.tc-grades .tc-label span{font-weight:600;margin-left:6px}
+.tc-grades>div{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
+.tc-grade{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tc-grade select{min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:15px;cursor:pointer}
+.tc-grade.ok select{border-color:var(--ok);color:var(--ok);font-weight:700}
 .tc-note textarea{display:block;width:100%;min-height:78px;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:16px;line-height:1.45;resize:vertical}
 
 /* dialogs */
@@ -171,6 +176,11 @@ dialog h3{margin:0;font-size:16px}
 .ai-pick:has(input[value=claude]:checked) [data-ai=claude],.ai-pick:has(input[value=chatgpt]:checked) [data-ai=chatgpt],.ai-pick:has(input[value=gemini]:checked) [data-ai=gemini]{border-left-color:var(--s3);background:var(--soft)}
 .ai-pick:has(input[value=claude]:checked) [data-ai=claude] dd,.ai-pick:has(input[value=chatgpt]:checked) [data-ai=chatgpt] dd,.ai-pick:has(input[value=gemini]:checked) [data-ai=gemini] dd{color:var(--ink)}
 .ai-pick small{display:block;font-size:13px;color:var(--muted)}
+.ai-status{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted)}
+.ai-status b{display:block;color:var(--ink)}
+.ai-status b.ok::before,.ai-status b.off::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--ok)}
+.ai-status b.off::before{background:var(--due)}
+.ai-status code{font-size:12px;overflow-wrap:anywhere}
 .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:14px}
 .ex-grid p{margin:2px 0 8px;font-size:14px}
 .ex-grid textarea,#imTxt,.copybox{display:block;width:100%;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
@@ -236,6 +246,10 @@ dialog.lesson[open]{display:flex;flex-direction:column}
 .ls-gap{flex:1}
 .ls-done{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ok)}
 .ls-done .ic,.ls-foot .btn .ic{width:16px;height:16px}
+.ls-grade{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:14px;color:var(--muted)}
+.ls-grade b{color:var(--ink)}
+.ls-grade.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.ls-grade.ok b{color:var(--ok)}
 @media (max-width:600px){
   dialog.lesson{width:calc(100vw - 12px);max-width:none;height:calc(100dvh - 12px);max-height:none;border-radius:12px}
   .ls-head{padding:14px 60px 12px 16px}.ls-head h2{font-size:19px}
@@ -269,7 +283,8 @@ dialog.lesson[open]{display:flex;flex-direction:column}
 <header class="top">
   <div class="in">
     <div class="brand">
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30V18a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="8" cy="30" r="5" fill="currentColor"/><circle cx="20" cy="10" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="28" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="3"/></svg>
+      <!-- The mark: a G with the four stages on it, from Fluent at the top end to Not started inside. -->
+      <svg class="mark" viewBox="0.5 3.5 43.6 43.6" fill="currentColor" aria-hidden="true"><path d="M33 9.6A17 17 0 1 0 41 24H25" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="9.6" r="5.1"/><g fill="var(--bg)" stroke="currentColor" stroke-width="2.2"><circle cx="7" cy="24" r="4"/><circle cx="24" cy="41" r="4"/><circle cx="25" cy="24" r="4"/></g><path transform="translate(7 24) rotate(45)" d="M-3.3 0A3.3 3.3 0 0 0 3.3 0Z"/><circle cx="24" cy="41" r="1.7"/></svg>
       <div><h1>Grammar Path<small class="h-ver" id="hVer"></small></h1><p id="tagline">Grammar from A0 to C2: learn each topic, practise it, then use it fluently.</p></div>
     </div>
     <nav class="langs" id="langs" aria-label="Language"></nav>
@@ -301,7 +316,7 @@ dialog.lesson[open]{display:flex;flex-direction:column}
       <option value="3">Fluent</option>
       <option value="due">Due for review</option>
     </select>
-    <label class="tog"><input type="checkbox" id="extras"> Suggested topics</label>
+    <label class="tog"><input type="checkbox" id="extras"> Bonus topics</label>
     <button class="btn ghost sm" id="clearFilter" data-act="clear-filter" hidden>Clear filters</button>
   </div>
 </section>
@@ -312,7 +327,7 @@ dialog.lesson[open]{display:flex;flex-direction:column}
   <div class="in">
     <p id="saved" data-mode="loading">Loading your progress…</p>
     <p id="lessonNote">Lesson buttons open a new Claude chat with the lesson prompt filled in. The copy button next to each one copies the prompt instead.</p>
-    <p>Grammar alone won’t get you to C1: pair this checklist with regular reading, listening, speaking practice and vocabulary building.</p>
+    <p>Grammar alone won’t get you to C2: pair this checklist with regular reading, listening, speaking practice and vocabulary building.</p>
     <p class="f-ver" id="fVer"></p>
   </div>
 </footer>

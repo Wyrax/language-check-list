@@ -1,6 +1,6 @@
 # English Grammar Checklist — A0 to C2
 
-A complete, level-by-level checklist of English grammar topics needed to move from a complete beginner to a confident, fluent (C1) speaker. Check off each item as you learn and practice it.
+A complete, level-by-level checklist of English grammar topics needed to move from a complete beginner to a confident, fluent (C2) speaker. Check off each item as you learn and practice it.
 
 ## A0 — Absolute Beginner
 
@@ -18,8 +18,7 @@ A complete, level-by-level checklist of English grammar topics needed to move fr
 - [ ] Simple negation with "not" / "don't"
 - [ ] Basic prepositions of place: in, on, at
 
-
-### [ ] Additional topics to consider
+### Additional topics to consider
 
 - [ ] Basic contractions (I'm, you're, isn't, aren't)
 - [ ] Basic sentence punctuation and capitalization (full stops, question marks, capital letters)
@@ -84,8 +83,7 @@ A complete, level-by-level checklist of English grammar topics needed to move fr
 - [ ] Time expressions: ago, last, next, in + future time
 - [ ] Possessive and quantifier review: whose, all, every, each
 
-
-### [ ] Additional topics to consider
+### Additional topics to consider
 
 - [ ] Present Perfect vs Past Simple (basic contrast: experience/current relevance vs finished past time)
 - [ ] Present Perfect with ever / never / recently / so far
@@ -127,8 +125,7 @@ A complete, level-by-level checklist of English grammar topics needed to move fr
 - [ ] too / enough (with adjectives and nouns)
 - [ ] make / let / allow (causative-type structures, basic)
 
-
-### [ ] Additional topics to consider
+### Additional topics to consider
 
 - [ ] Present Perfect Simple vs Present Perfect Continuous (result vs duration/activity)
 - [ ] Past Perfect vs Past Simple (sequence of past events)
@@ -167,8 +164,7 @@ A complete, level-by-level checklist of English grammar topics needed to move fr
 - [ ] Adjective order and stacking (advanced)
 - [ ] Emphatic structures with do/does/did
 
-
-### [ ] Additional topics to consider
+### Additional topics to consider
 
 - [ ] Mixed Conditionals — full range of past/present combinations
 - [ ] Advanced future forms: Future Perfect Continuous and future-in-the-past (would / was going to)
@@ -204,24 +200,22 @@ A complete, level-by-level checklist of English grammar topics needed to move fr
 - [ ] Register and style shifting (formal vs informal grammar choices)
 - [ ] Advanced use of articles and determiners in abstract/academic contexts
 
-### [ ] Additional topics to consider
+### Additional topics to consider
 
-- [ ] [ ] Complex noun phrases and noun phrase expansion — premodification, postmodification, embedded relative clauses and multiple modifiers.
-- [ ] [ ] Advanced finite and non-finite clauses — infinitive, gerund and participle clauses; their syntactic functions and relationships.
-- [ ] [ ] Advanced complement clauses — that-clauses, wh-clauses, whether-clauses and complex complement structures.
-- [ ] [ ] Advanced verb complementation patterns — verb + object + infinitive, verb + that-clause, verb + preposition + gerund and subtle meaning differences.
-- [ ] [ ] Advanced modal perfect constructions — nuanced meanings of could have, would have, might have, needn't have, was supposed to have.
-- [ ] [ ] Advanced concessive and contrastive constructions — much as, however + adjective/adverb, no matter how, while, whereas, notwithstanding.
-- [ ] [ ] Correlative conjunctions and paired structures — not only...but also, whether...or, neither...nor, both...and, rather...than.
-- [ ] [ ] Advanced stance adverbials and evaluative grammar — admittedly, arguably, remarkably, presumably, inevitably, supposedly.
-- [ ] [ ] Advanced sentence embedding and clause hierarchy — multiple levels of subordination, nested clauses and complex syntactic relationships.
-- [ ] [ ] Advanced grammatical patterns in academic argumentation — concession, qualification, generalization, evaluation and cautious claims.
-- [ ] [ ] Advanced spoken English grammar — conversational ellipsis, question fragments, response structures, tails and heads.
-- [ ] [ ] Advanced grammatical parallelism — maintaining parallel structures across complex sentences and coordinated clauses.
+- [ ] Complex noun phrases and noun phrase expansion — premodification, postmodification, embedded relative clauses and multiple modifiers.
+- [ ] Advanced finite and non-finite clauses — infinitive, gerund and participle clauses; their syntactic functions and relationships.
+- [ ] Advanced complement clauses — that-clauses, wh-clauses, whether-clauses and complex complement structures.
+- [ ] Advanced verb complementation patterns — verb + object + infinitive, verb + that-clause, verb + preposition + gerund and subtle meaning differences.
+- [ ] Advanced modal perfect constructions — nuanced meanings of could have, would have, might have, needn't have, was supposed to have.
+- [ ] Advanced concessive and contrastive constructions — much as, however + adjective/adverb, no matter how, while, whereas, notwithstanding.
+- [ ] Correlative conjunctions and paired structures — not only...but also, whether...or, neither...nor, both...and, rather...than.
+- [ ] Advanced stance adverbials and evaluative grammar — admittedly, arguably, remarkably, presumably, inevitably, supposedly.
+- [ ] Advanced sentence embedding and clause hierarchy — multiple levels of subordination, nested clauses and complex syntactic relationships.
+- [ ] Advanced grammatical patterns in academic argumentation — concession, qualification, generalization, evaluation and cautious claims.
+- [ ] Advanced spoken English grammar — conversational ellipsis, question fragments, response structures, tails and heads.
+- [ ] Advanced grammatical parallelism — maintaining parallel structures across complex sentences and coordinated clauses.
 
 ## C2 — Proficiency
-
-A mastery-level extension focusing on precision, flexibility, stylistic control and pragmatic nuance.
 
 - [ ] Advanced inversion and negative structures — restrictive and negative adverbials, stylistic inversion and complex inversion patterns.
 - [ ] Advanced subjunctive and mandative constructions — formal subjunctive, putative should, hypothetical and formulaic expressions.

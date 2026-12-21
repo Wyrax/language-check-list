@@ -16,7 +16,7 @@
         aria-pressed="${on}" aria-label="${STAGE_COL[k]}: ${esc(GP.short(t.t))}" title="${STAGE_COL[k]}">${CHECK}</button>`;
     }).join('');
     const meta = [
-      t.extra ? '<span class="chip">Suggested</span>' : '',
+      t.extra ? '<span class="chip">Bonus</span>' : '',
       isDue ? `<span class="wb-pen">review due${d.overdue > 0 ? ` · ${d.overdue}d late` : ''}</span>` : '',
       it.note ? `<span class="wb-note">${esc(it.note.length > 70 ? it.note.slice(0, 70) + '…' : it.note)}</span>` : '',
     ].join('');
@@ -47,13 +47,13 @@
     render(st) {
       if (!root) return;
       const L = GP.lang(), filtering = GP.filtering();
-      const tabs = st.byLevel.map(b => `<button class="wb-tab" data-jump="${b.id}"><b>${b.id}</b><span>${Math.round(b.score * 100)}%</span></button>`).join('');
+      const tabs = st.byLevel.filter(b => b.total).map(b => `<button class="wb-tab" data-jump="${b.id}"><b>${b.id}</b><span>${Math.round(b.score * 100)}%</span></button>`).join('');
       let shown = 0;
       const secs = L.levels.map((lv, i) => {
         const b = st.byLevel[i];
         const list = lv.topics.filter(t => GP.visible(t) && GP.matches(t));
         shown += list.length;
-        if (!list.length && filtering) return '';
+        if (!list.length && (filtering || !b.total)) return '';   // filtered out, or nothing on show (C2 without bonus topics)
         const parts = [b.counts[3] && `${b.counts[3]} fluent`, b.counts[2] && `${b.counts[2]} practiced`, b.counts[1] && `${b.counts[1]} learned`].filter(Boolean);
         return `<section class="wb-sec" id="wb-${lv.id}">
           <header class="wb-head">

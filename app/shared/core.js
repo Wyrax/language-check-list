@@ -4,17 +4,19 @@
   const GP = window.GP;
 
   // App version, shown small beside the title and at the end of the footer. Bump both on every publish.
-  GP.VERSION = '0.18.0';
-  GP.RELEASED = '2026-12-10';
+  GP.VERSION = '0.28.0';
+  GP.RELEASED = '2026-12-21';
 
   GP.STAGES = ['Not started', 'Learned', 'Practiced', 'Fluent'];
   GP.MODES = {
     learn:    { label: 'Learn',         hint: 'Explanation, form table, examples, 3 check questions' },
-    practice: { label: 'Practice',      hint: '10 graded exercises, one at a time' },
-    fluency:  { label: 'Fluency check', hint: 'A role-play that needs it; feedback at the end' },
+    practice: { label: 'Practice',      hint: '10 exercises, one at a time, then a grade from 1 to 5' },
+    fluency:  { label: 'Fluency check', hint: 'A role-play that needs it; feedback and a grade at the end' },
     review:   { label: 'Review',        hint: '5-minute refresher with quick questions' },
   };
   GP.MODE_BY_STAGE = ['learn', 'practice', 'fluency', 'review'];
+  // These lessons end with a grade from 1 to 5 (5 is best), checked against the learner's goal (Settings).
+  GP.GRADED = ['practice', 'fluency'];
   GP.VIEWS = [
     { id: 'workbook', label: 'Workbook' },
     { id: 'transit',  label: 'Transit map' },
@@ -43,13 +45,17 @@
   const S = GP.state = {
     lang: 'en',
     view: 'workbook',
-    settings: { explainIn: 'English', native: '', interests: '', showExtras: true, ai: 'claude', langs: [] },
+    // Bonus topics start hidden; extrasSet records that the learner chose to show or hide them.
+    settings: { explainIn: 'English', native: '', interests: '', showExtras: false, extrasSet: false, ai: 'claude', langs: [], goal: 4 },
     prog: {},                                   // code -> { items: { id: {s, at, rev, box, note} } }
     sel: { workbook: null, transit: null, tiles: null },
     filter: { q: '', status: 'all' },
     storage: 'loading',                         // loading | account | local
     storageNote: '',
     sampleOk: false,
+    // Why Claude can or can't teach inside the page, shown in Settings: checking | ok | no_host | unavailable,
+    // or the code a call was refused with (not_granted, sampling_disabled, …).
+    sampleWhy: 'checking',
   };
 
   const subs = new Set();
@@ -81,7 +87,12 @@
     }
     if (s && isDate(v.rev)) { it.rev = v.rev; it.box = Math.max(0, Math.min(BOX.length - 1, v.box | 0)); }
     if (typeof v.note === 'string' && v.note) it.note = v.note.slice(0, 4000);
-    return (it.s || it.note) ? it : null;
+    // The last grade from each graded lesson: g = { practice: { n: 1..5, at }, fluency: { … } }.
+    if (v.g && typeof v.g === 'object') for (const m of GP.GRADED) {
+      const x = v.g[m];
+      if (x && Number.isInteger(x.n) && x.n >= 1 && x.n <= 5) (it.g || (it.g = {}))[m] = isDate(x.at) ? { n: x.n, at: x.at } : { n: x.n };
+    }
+    return (it.s || it.note || it.g) ? it : null;
   };
   const cleanProg = p => {
     if (!p || typeof p !== 'object' || !p.items || typeof p.items !== 'object') return null;
@@ -89,9 +100,11 @@
     for (const [id, v] of Object.entries(p.items)) { const c = cleanItem(v); if (c) items[id] = c; }
     return { items };
   };
-  // Languages the learner added for "Explain lessons in", newest first (English is always offered, so never stored).
+  // "Explain lessons in" always offers these, in this order (English is the default choice).
+  GP.BASE_LANGS = ['English', 'Ukrainian'];
+  // Languages the learner added beyond those, newest first; the always-offered ones are never stored.
   const cleanLangs = (list, current) => {
-    const out = [], seen = new Set(['english']);
+    const out = [], seen = new Set(GP.BASE_LANGS.map(x => x.toLowerCase()));
     for (const x of [current, ...(Array.isArray(list) ? list : [])]) {
       if (typeof x !== 'string') continue;
       const n = x.trim().replace(/\s+/g, ' ').slice(0, 40), k = n.toLowerCase();
@@ -113,8 +126,11 @@
     const o = {};
     if (!v || typeof v !== 'object') return o;
     for (const k of ['explainIn', 'native', 'interests']) if (typeof v[k] === 'string') o[k] = v[k].slice(0, 120);
-    if (typeof v.showExtras === 'boolean') o.showExtras = v.showExtras;
+    // Settings saved before v0.21 carry showExtras: true only because that was the default then, so a saved
+    // choice counts only once the learner has used the toggle (extrasSet).
+    if (typeof v.showExtras === 'boolean' && v.extrasSet === true) { o.showExtras = v.showExtras; o.extrasSet = true; }
     if (Object.hasOwn(GP.AIS, v.ai)) o.ai = v.ai;
+    if ([3, 4, 5].includes(Number(v.goal))) o.goal = Number(v.goal);
     // Settings saved before the list existed keep their language in it.
     if (Array.isArray(v.langs) || typeof v.explainIn === 'string') o.langs = cleanLangs(v.langs, v.explainIn);
     return o;
@@ -165,9 +181,10 @@
 
   async function connect() {
     const c = window.claude;
-    if (!c || typeof c.use !== 'function') { S.storage = 'local'; GP.emit(); return; }
+    if (!c || typeof c.use !== 'function') { S.storage = 'local'; S.sampleWhy = 'no_host'; GP.emit(); return; }
 
-    c.use('sample').then(fn => { GP.sample = fn; S.sampleOk = !!fn; GP.emit(); }).catch(() => {});
+    c.use('sample').then(fn => { GP.sample = fn; S.sampleOk = !!fn; S.sampleWhy = fn ? 'ok' : 'unavailable'; GP.emit(); })
+      .catch(() => { S.sampleWhy = 'unavailable'; GP.emit(); });
 
     try {
       const [db, user] = await withTimeout(Promise.all([c.use('db'), c.use('user')]), 12000);
@@ -266,9 +283,21 @@
     it.box = ok ? Math.min((it.box | 0) + 1, BOX.length - 1) : 0;
   });
   GP.setNote = (id, text) => mutate(id, it => { it.note = String(text).slice(0, 4000); }, { silent: true });
+  // n = 1..5 records the grade a lesson gave (today); 0 clears it.
+  GP.setGrade = (id, mode, n) => mutate(id, it => {
+    if (!GP.GRADED.includes(mode)) return;
+    it.g = it.g || {};
+    if (n >= 1 && n <= 5) it.g[mode] = { n: n | 0, at: today() }; else delete it.g[mode];
+  });
+  GP.goal = () => S.settings.goal || 4;
+  // The grade at the end of a graded lesson. The prompt asks for exactly "Grade: N/5"; a few translations of
+  // "grade" are accepted too, in case the tutor writes it in the explanation language. The last one counts.
+  const GRADE_RE = /(?:grade|оцінка|оценка|ocjena|ocena|nota)[^\p{L}\d\n]{0,8}([1-5])\s*(?:\/|out of|з|из|od|su|de)\s*5(?!\d)/giu;
+  GP.gradeIn = text => { let n = 0; for (const m of String(text).matchAll(GRADE_RE)) n = +m[1]; return n; };
 
   GP.setSetting = (k, v) => {
     S.settings[k] = v;
+    if (k === 'showExtras') S.settings.extrasSet = true;
     persist('settings');
     GP.emit();
   };
@@ -276,7 +305,7 @@
   GP.explainLangs = () => {
     const s = S.settings, cur = s.explainIn.trim();
     const more = cleanLangs(s.langs, cur).sort((a, b) => a.localeCompare(b));
-    return ['English', ...more];
+    return [...GP.BASE_LANGS, ...more];
   };
   // Adds a language to the list and explains lessons in it. Returns the name used, or '' if it isn't a name.
   GP.addExplainLang = name => {
@@ -381,30 +410,54 @@
     return out.join(' ');
   };
 
+  // What a lesson may build on: the topics before this one in the list (earlier levels, then the earlier main
+  // topics of its own level; a bonus topic builds on its whole level). Left to itself the tutor reaches for grammar
+  // the learner hasn't met: a first A0 lesson on the alphabet set Present Simple sentences with articles to translate.
+  // Up to SCOPE_NAMED earlier topics are named one by one (all of A0 and A1); past that, earlier levels go by name.
+  const SCOPE_NAMED = 32;
+  const scopeLine = (L, t) => {
+    const li = L.levels.findIndex(lv => lv.id === t.lvl), lv = L.levels[li];
+    if (!lv) return '';
+    const own = (t.extra ? lv.topics : lv.topics.slice(0, lv.topics.indexOf(t))).filter(x => !x.extra);
+    const before = L.levels.slice(0, li).flatMap(l => l.topics.filter(x => !x.extra));
+    const name = x => (GP.short ? GP.short(x.t) : x.t);
+    if (!own.length && !before.length) return 'This is my very first topic, so I know no other grammar yet. ' +
+      'Stay on this topic only, with single words and short phrases: no sentences that need tenses, articles or any other grammar.';
+    const covered = before.length + own.length <= SCOPE_NAMED
+      ? [...before, ...own].map(name).join('; ')
+      : `everything up to ${L.levels[li - 1].id}${own.length ? `, plus these ${lv.id} topics: ${own.map(name).join('; ')}` : ''}`;
+    return `Grammar I've covered so far: ${covered}. Every explanation, example, question and exercise must stay on this topic ` +
+      `and use only grammar from it and from what I've covered, with simple everyday words. Leave out anything that needs more, translation tasks included.`;
+  };
+
   GP.modeFor = id => GP.MODE_BY_STAGE[GP.item(id).s | 0];
 
   GP.promptFor = (id, mode = GP.modeFor(id)) => {
     const L = GP.lang(), t = GP.topic(id);
     if (!t) return '';
     const topic = `"${t.t}" (CEFR ${t.lvl})`;
-    const me = `${levelLine()} ${personal(L)}`.trim();
+    const me = `${levelLine()} ${personal(L)}`.trim(), goal = GP.goal(), scope = scopeLine(L, t);
     if (mode === 'practice') return [
       `You are my ${L.name} grammar coach. I've already learned ${topic} and now want to practise it. ${me}`,
-      `Give me 10 exercises, ONE at a time, getting harder as we go. Mix gap-fill, sentence transformation${nativeOf(L) ? `, error correction and short translation from ${nativeOf(L)} into ${L.name}` : ' and error correction'}. Wait for my answer each time, then mark it right or wrong with a one-line explanation.`,
-      `After the 10th, give my score, say whether I'm ready to mark this topic as "Practiced", and name the kind of item I should drill more.`,
+      scope,
+      `Give me 10 exercises, ONE at a time, getting harder as we go. Mix exercise types that suit this topic (such as gap-fill, sentence transformation${nativeOf(L) ? `, error correction and short translation from ${nativeOf(L)} into ${L.name}` : ' and error correction'}). Wait for my answer each time, then mark it right or wrong with a one-line explanation.`,
+      `After the 10th, give my score and grade the session from 1 to 5 (9–10 right = 5, 7–8 = 4, 5–6 = 3, 3–4 = 2, 0–2 = 1), on its own line, written exactly as "Grade: N/5". I'm aiming for ${goal}/5: say whether I reached it (if so, I'll mark this topic "Practiced"), and name the kind of item I should drill more.`,
     ].join('\n\n');
     if (mode === 'fluency') return [
       `Fluency check in ${L.name} for ${topic}. I know the rules and have practised them; now test whether I use the structure naturally. ${me}`,
-      `Start a short role-play or conversation on an everyday situation where I'll need this structure, but don't tell me when to use it. Keep your turns short; about 8 exchanges.`,
-      `Don't correct me during the conversation. At the end, list my errors with corrections, rate my accuracy and naturalness with this structure from 1 to 5, and tell me whether I can mark it "Fluent".`,
+      scope,
+      `Start a short role-play or conversation on an everyday situation where I'll need this structure, but don't tell me when to use it. Keep your turns short and within the same grammar; about 8 exchanges.`,
+      `Don't correct me during the conversation. At the end, list my errors with corrections, then grade my accuracy and naturalness with this structure from 1 to 5 (5 = correct and natural throughout, 4 = a few small slips, 3 = noticeable errors or I avoided it, 2 = frequent errors, 1 = I couldn't use it yet), on its own line, written exactly as "Grade: N/5". I'm aiming for ${goal}/5: say whether I reached it (if so, I'll mark it "Fluent").`,
     ].join('\n\n');
     if (mode === 'review') return [
       `Quick 5-minute ${L.name} refresher on ${topic}. I learned it before and it's due for review. ${me}`,
+      scope,
       `Remind me of the key rule in 3 lines, show 3 examples, then ask me 5 quick questions one at a time and correct each answer. Finish with one tip to help me remember it.`,
     ].join('\n\n');
     return [
       `You are my patient ${L.name} grammar tutor. Teach me ${topic}. ${me}`,
-      `Lesson plan:\n1. When and why we use it, in plain words.\n2. The form (affirmative, negative, question) as a short table.\n3. Six natural example sentences.\n4. Three common mistakes, with corrections.\n5. Then quiz me with 3 short questions, ONE at a time: wait for my answer and correct me before the next.`,
+      scope,
+      `Lesson plan:\n1. What it is and when we use it, in plain words.\n2. The form or the rules as a short table (for a verb form: affirmative, negative, question).\n3. Six natural examples.\n4. Three common mistakes, with corrections.\n5. Then quiz me with 3 short questions, ONE at a time: wait for my answer and correct me before the next.`,
       `Keep it concise and friendly.`,
     ].join('\n\n');
   };
@@ -420,6 +473,20 @@
   GP.inPage = () => S.settings.ai === 'claude' && S.sampleOk && !!GP.sample;
   GP.lessonUrl = (id, mode) => GP.ai().url(GP.promptFor(id, mode));
 
+  // Settings: can Claude teach inside this page here, and if not, why (in the platform's words, as a code).
+  const CHAT_WHY = {
+    checking: 'Finding out whether Claude can teach inside this page…',
+    ok: 'Lessons and quizzes run right here in the page. The first one may ask you to allow Claude.',
+    no_host: 'This page is open outside Claude, so lessons open in a new Claude chat.',
+    unavailable: 'This Claude app or account doesn’t offer Claude inside pages, so lessons open in a new Claude chat.',
+    not_granted: 'Claude wasn’t allowed for this page (the permission prompt was declined or closed). Close the page, open it again and choose Allow when asked.',
+    sampling_disabled: 'Claude is turned off inside pages for this account or its organization, so lessons open in a new Claude chat.',
+  };
+  GP.chatStatus = () => {
+    const why = S.sampleWhy || 'checking';
+    return { ok: why === 'ok', why, text: CHAT_WHY[why] || 'Claude can’t run inside this page in this app, so lessons open in a new Claude chat.' };
+  };
+
   GP.draftListPrompt = L =>
     `Create a complete ${L.name} grammar checklist from A0 (absolute beginner) to C2 (proficiency) for an adult learner. ` +
     `Group it by CEFR level (A0, A1, A2, B1, B2, C1, C2) with 12–40 topics per level, one line per topic, as a Markdown checklist ` +
@@ -434,8 +501,9 @@
     const whyLang = ex && ex.toLowerCase() !== 'english' ? ` Write each "why" in ${ex}.` : '';
     return `Write a 5-question multiple-choice quiz testing the ${L.name} grammar topic "${t.t}" (CEFR ${t.lvl}). ` +
       `Focus: ${focus}. Each question has exactly 4 options and exactly one correct answer. Vary the types ` +
-      `(gap-fill, choose the correct sentence, spot the error). Write every question and option in ${L.name}, with no translation questions. Keep questions short.${whyLang}\n\n` +
-      `Reply with only JSON, no other text, in this shape:\n` +
+      `(gap-fill, choose the correct sentence, spot the error) as far as they suit the topic. Write every question and option in ${L.name}, with no translation questions. Keep questions short.${whyLang}\n\n` +
+      `${scopeLine(L, t).replace(/\bI've\b/g, 'the learner has').replace(/\bI know\b/g, 'the learner knows').replace(/\bmy\b/g, 'their')}\n\n` +
+      `Reply with only JSON, no other text, in this shape (the example shows the format only):\n` +
       `{"questions":[{"q":"She ___ to work every day.","options":["go","goes","going","gone"],"answer":1,"why":"Third person singular adds -s."}]}`;
   };
 
@@ -449,7 +517,8 @@
       lines.push(`## ${lv.id} — ${lv.name}`, '');
       for (const t of lv.topics.filter(GP.visible)) {
         const it = GP.item(t.id);
-        lines.push(`- ${mark[it.s | 0]} ${t.t}${t.extra ? ' _(suggested)_' : ''}`);
+        const gr = GP.GRADED.filter(m => it.g && it.g[m]).map(m => `${GP.MODES[m].label} ${it.g[m].n}/5`).join(', ');
+        lines.push(`- ${mark[it.s | 0]} ${t.t}${t.extra ? ' _(bonus)_' : ''}${gr ? ` · ${gr}` : ''}`);
         if (it.note) lines.push(`  - Note: ${it.note.replace(/\s*\n\s*/g, ' ')}`);
       }
       lines.push('');
