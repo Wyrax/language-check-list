@@ -31,6 +31,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ui);ove
 /* The shell keeps one font in every design so nothing above the view moves when switching tabs. */
 main,dialog{font-family:var(--font)}
 button,input,select,textarea{font:inherit;color:inherit}
+/* Dropdowns draw their own arrow: the browser's sits against the right edge whatever the padding.
+   --sx is the indent on both sides, for the text on the left and the arrow on the right. */
+select{--sx:14px;appearance:none;padding:0 calc(var(--sx) + 21px) 0 var(--sx);background:linear-gradient(45deg,transparent calc(50% - 1.2px),currentColor calc(50% - .8px) calc(50% + .8px),transparent calc(50% + 1.2px)) right calc(var(--sx) + 5px) top 50%/6px 6px no-repeat,linear-gradient(-45deg,transparent calc(50% - 1.2px),currentColor calc(50% - .8px) calc(50% + .8px),transparent calc(50% + 1.2px)) right var(--sx) top 50%/6px 6px no-repeat}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 65%,transparent);outline-offset:2px}
 .in{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
 .ic{width:18px;height:18px;flex:none}
@@ -88,7 +91,7 @@ span.chip{min-height:24px;font-size:13px;cursor:default;color:var(--muted)}
 .search{position:relative;flex:1 1 240px;max-width:420px}
 .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
 .search input{width:100%;min-height:44px;padding:0 12px 0 38px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:16px}
-.filters select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:16px}
+.filters select{min-height:44px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--card);font-size:16px}
 .tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--muted);cursor:pointer}
 .tog input,.chk input{width:19px;height:19px;accent-color:var(--accent)}
 main{min-height:calc(100vh - 60px)}
@@ -136,7 +139,7 @@ body.is-empty .today,body.is-empty .filters,body.is-empty .overall{display:none}
 .tc-grades .tc-label span{font-weight:600;margin-left:6px}
 .tc-grades>div{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
 .tc-grade{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
-.tc-grade select{min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:15px;cursor:pointer}
+.tc-grade select{--sx:12px;min-height:40px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--card);font-size:15px;cursor:pointer}
 .tc-grade.ok select{border-color:var(--ok);color:var(--ok);font-weight:700}
 .tc-note textarea{display:block;width:100%;min-height:78px;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:16px;line-height:1.45;resize:vertical}
 
@@ -155,7 +158,7 @@ dialog h3{margin:0;font-size:16px}
 .fld input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font-size:16px}
 .fld small{font-size:13px;color:var(--muted)}
 .fld small.bad{color:var(--ink);font-weight:700}
-.fld select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);font-size:16px;cursor:pointer}
+.fld select{--sx:12px;min-height:44px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-size:16px;cursor:pointer}
 .ex-pick,.ex-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ex-pick select{flex:1 1 200px}
 .ex-add input{flex:1 1 120px;width:0}
